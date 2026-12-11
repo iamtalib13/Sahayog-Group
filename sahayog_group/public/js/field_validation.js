@@ -16,7 +16,6 @@ const SYJ_RULES = {
 		branch_name: "letters",
 	},
 	"Compliance Category": { category: "letters" },
-	"Compliance Company": { company: "letters" },
 	"Compliance Department": { department: "letters" },
 	"Compliance Project": { project: "letters" },
 	"Evidence Type": { type_name: "letters" },

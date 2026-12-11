@@ -571,7 +571,7 @@ def _v_master_admin(c):
                "No Requests yet."),
         _table("Change log (latest)", ["DocType", "Record", "By", "When"],
                _recent_versions(["Compliance", "Compliance Department", "Compliance Project",
-                                 "Compliance Category", "Compliance Company", "Evidence Type"]), "No changes recorded."),
+                                 "Compliance Category", "Evidence Type"]), "No changes recorded."),
     ]
 
 

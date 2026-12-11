@@ -25,7 +25,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-11-28 14:37:57.744420",
+ "modified": "2026-12-11 17:17:00.000000",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance MS",
@@ -52,12 +52,6 @@
    "doc_view": "List",
    "label": "Compliance Project",
    "link_to": "Compliance Project",
-   "type": "DocType"
-  },
-  {
-   "doc_view": "List",
-   "label": "Compliance Company",
-   "link_to": "Compliance Company",
    "type": "DocType"
   },
   {

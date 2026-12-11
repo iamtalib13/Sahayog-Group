@@ -26,7 +26,6 @@ DOCTYPE_FIELDS = {
 		"branch_name": "letters",
 	},
 	"Compliance Category": {"category": "letters"},
-	"Compliance Company": {"company": "letters"},
 	"Compliance Department": {"department": "letters"},
 	"Compliance Project": {"project": "letters", "place": "letters"},
 	"Evidence Type": {"type_name": "letters"},
