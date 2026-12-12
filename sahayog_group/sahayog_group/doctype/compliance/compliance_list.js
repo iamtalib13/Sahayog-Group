@@ -409,17 +409,22 @@ function show_pending_requests_dialog(compliance_id, compliance_title) {
 }
 
 function get_status_color(status) {
+	// Same palette as Compliance Request DocType states.
 	const map = {
 		Overdue: "red",
 		"Blocked / At Risk": "purple",
 		"Action Required": "orange",
-		"In Progress": "cyan",
+		"In Progress": "blue",
 		Upcoming: "blue",
-		Draft: "gray",
+		Draft: "yellow",
+		"Not Yet Applicable": "gray",
 		"Application Submitted": "yellow",
 		"Awaiting Authority / Third Party": "yellow",
-		"Completion Submitted": "cyan",
+		"Completion Submitted": "blue",
 		"Closed / Completed": "green",
+		"Exception Requested": "orange",
+		"Exception Approved": "blue",
+		"Superseded / Inactive": "gray",
 	};
 	return map[status] || "gray";
 }

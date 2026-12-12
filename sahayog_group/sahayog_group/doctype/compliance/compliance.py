@@ -347,18 +347,21 @@ def get_requests_html(compliance_name=None):
 
     def get_badge(status):
         st = status or "Not Started"
+        # Same palette as Compliance Request DocType states.
         color_map = {
             "Not Started": "gray",
-            "Draft": "gray",
+            "Draft": "yellow",
+            "Not Yet Applicable": "gray",
             "Upcoming": "blue",
             "Action Required": "orange",
-            "In Progress": "cyan",
+            "In Progress": "blue",
             "Application Submitted": "yellow",
             "Awaiting Authority / Third Party": "yellow",
             "Blocked / At Risk": "purple",
-            "Completion Submitted": "cyan",
+            "Completion Submitted": "blue",
             "Closed / Completed": "green",
             "Overdue": "red",
+            "Exception Requested": "orange",
             "Exception Approved": "blue",
             "Superseded / Inactive": "gray",
         }

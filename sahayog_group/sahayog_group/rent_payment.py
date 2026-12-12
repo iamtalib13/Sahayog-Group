@@ -546,3 +546,45 @@ def organize_payment_entry_layout():
 
 	frappe.clear_cache(doctype="Payment Entry")
 	frappe.db.commit()
+
+
+def ensure_payment_entry_status_indicators():
+	"""Define Payment Entry status badge colors via DocType states.
+
+	Draft yellow, Submitted green, Cancelled light grey. Runs on every
+	migrate (after_migrate) because DocType sync resets states from
+	ERPNext's JSON; also removes the earlier DocField property setter
+	that targeted the wrong level.
+	"""
+	if not frappe.db.exists("DocType", "Payment Entry"):
+		return
+	frappe.db.delete(
+		"Property Setter", {"doc_type": "Payment Entry", "property": "states"}
+	)
+	desired = [("Draft", "Yellow"), ("Submitted", "Green"), ("Cancelled", "Gray")]
+	existing = {
+		(s.title, s.color)
+		for s in frappe.db.get_all(
+			"DocType State",
+			filters={"parent": "Payment Entry", "parentfield": "states"},
+			fields=["title", "color"],
+		)
+	}
+	if existing == set(desired):
+		return
+	for row in frappe.db.get_all(
+		"DocType State",
+		filters={"parent": "Payment Entry", "parentfield": "states"},
+		pluck="name",
+	):
+		frappe.delete_doc("DocType State", row, ignore_permissions=True, force=True)
+	for title, color in desired:
+		frappe.get_doc({
+			"doctype": "DocType State",
+			"title": title,
+			"color": color,
+			"parent": "Payment Entry",
+			"parenttype": "DocType",
+			"parentfield": "states",
+		}).db_insert()
+	frappe.clear_cache(doctype="Payment Entry")
