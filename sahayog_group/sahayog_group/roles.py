@@ -33,9 +33,17 @@ AUTO_ROLES = {
 
 
 def setup_roles():
+    has_is_compliance = frappe.db.has_column("Role", "is_compliance")
     for role in ROLES:
         if not frappe.db.exists("Role", role):
-            frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(ignore_permissions=True)
+            doc = {"doctype": "Role", "role_name": role, "desk_access": 1}
+            if has_is_compliance:
+                doc["is_compliance"] = 1
+            frappe.get_doc(doc).insert(ignore_permissions=True)
+        elif has_is_compliance and not frappe.db.get_value("Role", role, "is_compliance"):
+            # Converge existing sites: seeded compliance roles are always
+            # selectable in Compliance Assignment Item.role (is_compliance=1).
+            frappe.db.set_value("Role", role, "is_compliance", 1, update_modified=False)
     for doctype, pairs in AUTO_ROLES.items():
         for name in frappe.get_all(doctype, pluck="name"):
             _grant_from(frappe.get_doc(doctype, name), pairs)

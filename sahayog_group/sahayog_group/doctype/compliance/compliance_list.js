@@ -239,8 +239,17 @@ function show_add_compliance_dialog() {
 					.get_value("Compliance Category", { category: type.category }, "name")
 					.then((r) => {
 						const category_name = r && r.message && r.message.name;
-						if (category_name) defaults.category = category_name;
-						frappe.new_doc("Compliance", defaults);
+						if (category_name) {
+							defaults.category = category_name;
+							frappe.new_doc("Compliance", defaults);
+						} else {
+							// Legacy sites where the category docname IS the title.
+							frappe.db.get_value("Compliance Category", type.category, "name").then((r2) => {
+								const legacy_name = r2 && r2.message && r2.message.name;
+								if (legacy_name) defaults.category = legacy_name;
+								frappe.new_doc("Compliance", defaults);
+							});
+						}
 					});
 				return;
 			}
