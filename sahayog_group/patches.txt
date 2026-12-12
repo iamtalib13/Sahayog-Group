@@ -32,3 +32,4 @@ sahayog_group.patches.sync_role_field_properties
 sahayog_group.patches.ensure_sahayog_companies
 sahayog_group.patches.ensure_cost_centers
 sahayog_group.patches.sync_site_parity_customizations
+sahayog_group.patches.remove_dev_only_client_script
