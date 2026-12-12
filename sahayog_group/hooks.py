@@ -311,6 +311,10 @@ doctype_js = {
 	"Payment Entry": "public/js/payment_entry_compliance.js",
 }
 
+doctype_list_js = {
+	"Payment Entry": "public/js/payment_entry_list.js",
+}
+
 doctype_tree_js = {
 	"Cost Center": "public/js/cost_center_tree.js",
 }

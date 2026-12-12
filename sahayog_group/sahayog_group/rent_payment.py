@@ -561,7 +561,7 @@ def ensure_payment_entry_status_indicators():
 	frappe.db.delete(
 		"Property Setter", {"doc_type": "Payment Entry", "property": "states"}
 	)
-	desired = [("Draft", "Yellow"), ("Submitted", "Green"), ("Cancelled", "Gray")]
+	desired = [("Draft", "Yellow"), ("Submitted", "Green"), ("Cancelled", "Red")]
 	existing = {
 		(s.title, s.color)
 		for s in frappe.db.get_all(
