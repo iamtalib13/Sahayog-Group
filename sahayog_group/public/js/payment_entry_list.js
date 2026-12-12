@@ -9,6 +9,26 @@ frappe.listview_settings["Payment Entry"] = {
 	..._pe_settings,
 	formatters: {
 		...(_pe_settings.formatters || {}),
+		status(value) {
+			const colors = {
+				Draft: "yellow",
+				Submitted: "green",
+				Cancelled: "red",
+			};
+			if (!value) return "";
+			const color = colors[value] || "gray";
+			return `<span class="indicator-pill ${color}">${frappe.utils.escape_html(__(value))}</span>`;
+		},
+		payment_type(value) {
+			const colors = {
+				Pay: "orange",
+				Receive: "green",
+				"Internal Transfer": "blue",
+			};
+			if (!value) return "";
+			const color = colors[value] || "gray";
+			return `<span class="indicator-pill ${color}">${frappe.utils.escape_html(__(value))}</span>`;
+		},
 		rent_invoice_status(value) {
 			if (!value) return "";
 			const colors = {

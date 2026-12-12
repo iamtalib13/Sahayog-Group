@@ -1,5 +1,11 @@
 frappe.provide("frappe.listview_settings");
 
+function _compliance_status_pill(val, colors) {
+	if (!val) return "";
+	const color = colors[val] || "gray";
+	return `<span class="indicator-pill ${color}">${__(val)}</span>`;
+}
+
 frappe.listview_settings["Compliance"] = {
 	// Override the default "Add Compliance" action: instead of opening a
 	// blank form directly, ask for the compliance type first (dialog below).
@@ -20,6 +26,35 @@ frappe.listview_settings["Compliance"] = {
 			if (!val) return "";
 			const color = colors[val] || "gray";
 			return `<span class="indicator-pill ${color}">${__(val)}</span>`;
+		},
+		agreement_status(val) {
+			return _compliance_status_pill(val, {
+				Active: "green",
+				Expired: "red",
+				InActive: "gray",
+			});
+		},
+		insurance_status(val) {
+			return _compliance_status_pill(val, {
+				Active: "green",
+				Expired: "red",
+				Cancelled: "red",
+				Pending: "orange",
+			});
+		},
+		indemnity_status(val) {
+			return _compliance_status_pill(val, {
+				Submitted: "blue",
+				Pending: "orange",
+				"Not Applicable": "gray",
+			});
+		},
+		working_status(val) {
+			return _compliance_status_pill(val, {
+				Operational: "green",
+				"Under Fit-out": "yellow",
+				Vacating: "red",
+			});
 		},
 	},
 	button: {
