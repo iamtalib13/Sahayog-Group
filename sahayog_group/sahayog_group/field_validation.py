@@ -30,8 +30,6 @@ DOCTYPE_FIELDS = {
 	"Compliance Project": {"project": "letters", "place": "letters"},
 	"Evidence Type": {"type_name": "letters"},
 	"Compliance Landlord Item": LANDLORD_FIELDS,
-	"Rent Schedule Item": LANDLORD_FIELDS,
-	"Rent Payment Schedule": {"sol_id": "digits", "branch_name": "letters"},
 	"Supplier": {
 		"pan": "pan",
 		"contact_mobile": "digits:10",
@@ -49,7 +47,6 @@ DOCTYPE_FIELDS = {
 
 CHILD_TABLE_FIELDS = {
 	"landlords": "Compliance Landlord Item",
-	"landlord_schedules": "Rent Schedule Item",
 }
 
 

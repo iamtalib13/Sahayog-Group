@@ -25,25 +25,25 @@ class IntegrationTestCompliance(IntegrationTestCase):
 	def test_doctor_defaults(self):
 		doc = self._new_doc(compliance_name="Test", is_doctor=1)
 		doc.apply_type_defaults()
-		self.assertEqual(doc.category, "Professional Registrations")
+		self.assertEqual(frappe.db.get_value("Compliance Category", doc.category, "category"), "Doctor License")
 		self.assertEqual(doc.obligation_type, "Agreement")
 
 	def test_vehicle_defaults(self):
 		doc = self._new_doc(compliance_name="Test", is_vehicle=1)
 		doc.apply_type_defaults()
-		self.assertEqual(doc.category, "Vehicle Compliance")
+		self.assertEqual(frappe.db.get_value("Compliance Category", doc.category, "category"), "Vehicle")
 		self.assertEqual(doc.obligation_type, "Licence")
 
 	def test_rent_defaults(self):
 		doc = self._new_doc(compliance_name="Test", is_rent=1)
 		doc.apply_type_defaults()
-		self.assertEqual(doc.category, "Rent & Lease")
+		self.assertEqual(frappe.db.get_value("Compliance Category", doc.category, "category"), "Rent & Lease")
 		self.assertEqual(doc.obligation_type, "Agreement")
 
 	def test_insurance_defaults(self):
 		doc = self._new_doc(compliance_name="Test", is_insurance=1)
 		doc.apply_type_defaults()
-		self.assertEqual(doc.category, "Insurance / Risk Transfer")
+		self.assertEqual(frappe.db.get_value("Compliance Category", doc.category, "category"), "Insurance")
 		self.assertEqual(doc.obligation_type, "Agreement")
 
 	def test_doctor_requires_name(self):

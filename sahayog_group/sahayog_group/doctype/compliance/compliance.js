@@ -52,6 +52,7 @@ frappe.ui.form.on("Compliance", {
 		load_requests_table(frm);
 		calculate_period_duration_months(frm);
 		setup_landlord_supplier_button(frm);
+		setup_rent_payment_buttons(frm);
 		setup_accounting_buttons(frm);
 		render_rent_accounting_intro(frm);
 		load_landlord_payment_history(frm);
@@ -88,17 +89,17 @@ frappe.ui.form.on("Compliance", {
 
 	is_doctor(frm) {
 		if (frm._syncing_type) return;
-		handle_type_checkbox(frm, "is_doctor", "Professional Registrations", "Agreement");
+		handle_type_checkbox(frm, "is_doctor", "Doctor License", "Agreement");
 	},
 
 	is_vehicle(frm) {
 		if (frm._syncing_type) return;
-		handle_type_checkbox(frm, "is_vehicle", "Vehicle Compliance", "Licence");
+		handle_type_checkbox(frm, "is_vehicle", "Vehicle", "Licence");
 	},
 
 	is_insurance(frm) {
 		if (frm._syncing_type) return;
-		handle_type_checkbox(frm, "is_insurance", "Insurance / Risk Transfer", "Agreement");
+		handle_type_checkbox(frm, "is_insurance", "Insurance", "Agreement");
 	},
 
 	category(frm) {
@@ -335,6 +336,91 @@ function setup_landlord_supplier_button(frm) {
 			open_create_landlord_dialog(frm);
 		});
 	}
+}
+
+function setup_rent_payment_buttons(frm) {
+	frm.remove_custom_button(__("Create Payment Entries"), __("Rent Payment"));
+	frm.remove_custom_button(__("Export NEFT Rows"), __("Rent Payment"));
+	if (!frm.doc.is_rent || frm.is_new()) return;
+	const can_generate = [
+		"System Manager",
+		"Compliance Master",
+		"Compliance Checker",
+		"Compliance Executive",
+		"Compliance User",
+	].some((r) => frappe.user_roles.includes(r));
+	if (!can_generate) return;
+
+	const month_options = [
+		"January", "February", "March", "April", "May", "June",
+		"July", "August", "September", "October", "November", "December",
+	];
+	const period_fields = [
+		{
+			fieldname: "rent_month",
+			fieldtype: "Select",
+			label: __("Rent Month"),
+			options: month_options,
+			default: month_options[new Date().getMonth()],
+			reqd: 1,
+		},
+		{
+			fieldname: "rent_year",
+			fieldtype: "Int",
+			label: __("Rent Year"),
+			default: new Date().getFullYear(),
+			reqd: 1,
+		},
+	];
+
+	frm.add_custom_button(__("Create Payment Entries"), () => {
+		frappe.prompt(period_fields, (v) => {
+			frappe.call({
+				method: "sahayog_group.sahayog_group.rent_payment.generate_rent_payment_entries",
+				args: { compliance_name: frm.doc.name, month: v.rent_month, year: v.rent_year },
+				freeze: true,
+				callback: (r) => {
+					const msg = r.message || {};
+					frappe.msgprint({
+						title: __("Payment Entries"),
+						message: __("Created: {0}<br>Skipped (already exists): {1}", [
+							(msg.created || []).join(", ") || "-",
+							(msg.skipped || []).join(", ") || "-",
+						]),
+						indicator: "green",
+					});
+					load_landlord_payment_history(frm);
+				},
+			});
+		}, __("Create Rent Payment Entries"), __("Create"));
+	}, __("Rent Payment"));
+
+	frm.add_custom_button(__("Export NEFT Rows"), () => {
+		frappe.prompt(period_fields, (v) => {
+			frappe.call({
+				method: "sahayog_group.sahayog_group.rent_payment.get_neft_export_rows",
+				args: { compliance_name: frm.doc.name, month: v.rent_month, year: v.rent_year },
+				freeze: true,
+				callback: (r) => {
+					const rows = r.message || [];
+					if (!rows.length) {
+						frappe.msgprint(__("No NEFT landlord rows found."));
+						return;
+					}
+					const headers = Object.keys(rows[0]);
+					const csv = [headers.join(",")].concat(
+						rows.map((row) => headers.map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))
+					).join("\n");
+					const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+					const link = document.createElement("a");
+					link.href = URL.createObjectURL(blob);
+					link.download = `${frm.doc.name}-${v.rent_month}-${v.rent_year}-neft.csv`;
+					link.click();
+					URL.revokeObjectURL(link.href);
+				},
+			});
+		}, __("Export NEFT Rows"), __("Export"));
+	}, __("Rent Payment"));
 }
 
 function setup_accounting_buttons(frm) {
@@ -984,52 +1070,79 @@ function set_company_by_rent(frm) {
 
 const COMPLIANCE_TYPE_MAP = {
 	"Rent & Lease": { flag: "is_rent", obligation_type: "Agreement" },
-	"Professional Registrations": { flag: "is_doctor", obligation_type: "Agreement" },
-	"Vehicle Compliance": { flag: "is_vehicle", obligation_type: "Licence" },
-	"Insurance / Risk Transfer": { flag: "is_insurance", obligation_type: "Agreement" },
+	"Doctor License": { flag: "is_doctor", obligation_type: "Agreement" },
+	"Vehicle": { flag: "is_vehicle", obligation_type: "Licence" },
+	"Insurance": { flag: "is_insurance", obligation_type: "Agreement" },
 };
 
 function handle_type_checkbox(frm, active_flag, target_category, default_obligation) {
-	frm._syncing_type = true;
-	try {
-		if (frm.doc[active_flag]) {
-			["is_rent", "is_doctor", "is_vehicle", "is_insurance"].forEach((f) => {
-				if (f !== active_flag && frm.doc[f]) frm.set_value(f, 0);
-			});
-			frm.set_value("category", target_category);
-			if (!frm.doc.obligation_type || ["Agreement", "Licence"].includes(frm.doc.obligation_type)) {
-				frm.set_value("obligation_type", default_obligation);
+	// target_category is a Compliance Category *title* (e.g. "Rent & Lease");
+	// docnames are CC-# so resolve title -> docname before setting the Link.
+	const finish = (category_name) => {
+		frm._syncing_type = true;
+		try {
+			if (frm.doc[active_flag]) {
+				["is_rent", "is_doctor", "is_vehicle", "is_insurance"].forEach((f) => {
+					if (f !== active_flag && frm.doc[f]) frm.set_value(f, 0);
+				});
+				if (category_name) frm.set_value("category", category_name);
+				if (!frm.doc.obligation_type || ["Agreement", "Licence"].includes(frm.doc.obligation_type)) {
+					frm.set_value("obligation_type", default_obligation);
+				}
+			} else {
+				if (category_name === "") frm.set_value("category", "");
+				if (frm.doc.obligation_type === default_obligation) frm.set_value("obligation_type", "");
 			}
-		} else {
-			if (frm.doc.category === target_category) frm.set_value("category", "");
-			if (frm.doc.obligation_type === default_obligation) frm.set_value("obligation_type", "");
+			set_company_by_rent(frm);
+		} finally {
+			frm._syncing_type = false;
 		}
-		set_company_by_rent(frm);
-	} finally {
-		frm._syncing_type = false;
+	};
+	if (frm.doc[active_flag]) {
+		frappe.db.get_value("Compliance Category", { category: target_category }, "name").then((r) => {
+			finish((r && r.message && r.message.name) || target_category);
+		});
+	} else if (frm.doc.category) {
+		frappe.db.get_value("Compliance Category", frm.doc.category, "category").then((r) => {
+			const title = r && r.message && r.message.category;
+			finish(title === target_category ? "" : null);
+		});
+	} else {
+		finish(null);
 	}
 }
 
 function sync_type_from_category(frm) {
-	const match = COMPLIANCE_TYPE_MAP[frm.doc.category];
-	frm._syncing_type = true;
-	try {
-		["is_rent", "is_doctor", "is_vehicle", "is_insurance"].forEach((f) => {
-			const should_check = match ? match.flag === f : 0;
-			if (cint(frm.doc[f]) !== (should_check ? 1 : 0)) {
-				frm.set_value(f, should_check ? 1 : 0);
+	// frm.doc.category is a docname (CC-#); COMPLIANCE_TYPE_MAP is keyed by
+	// the category title, so resolve docname -> title first.
+	const apply_sync = (category_title) => {
+		const match = COMPLIANCE_TYPE_MAP[category_title];
+		frm._syncing_type = true;
+		try {
+			["is_rent", "is_doctor", "is_vehicle", "is_insurance"].forEach((f) => {
+				const should_check = match ? match.flag === f : 0;
+				if (cint(frm.doc[f]) !== (should_check ? 1 : 0)) {
+					frm.set_value(f, should_check ? 1 : 0);
+				}
+			});
+			if (match) {
+				if (!frm.doc.obligation_type) frm.set_value("obligation_type", match.obligation_type);
+				if (match.flag === "is_rent") {
+					if (!frm.doc.recurrence) frm.set_value("recurrence", "Monthly");
+					if (!frm.doc.no_of_owners) frm.set_value("no_of_owners", 1);
+				}
 			}
-		});
-		if (match) {
-			if (!frm.doc.obligation_type) frm.set_value("obligation_type", match.obligation_type);
-			if (match.flag === "is_rent") {
-				if (!frm.doc.recurrence) frm.set_value("recurrence", "Monthly");
-				if (!frm.doc.no_of_owners) frm.set_value("no_of_owners", 1);
-			}
+			set_company_by_rent(frm);
+			setup_landlord_supplier_button(frm);
+		} finally {
+			frm._syncing_type = false;
 		}
-		set_company_by_rent(frm);
-		setup_landlord_supplier_button(frm);
-	} finally {
-		frm._syncing_type = false;
+	};
+	if (!frm.doc.category) {
+		apply_sync("");
+		return;
 	}
+	frappe.db.get_value("Compliance Category", frm.doc.category, "category").then((r) => {
+		apply_sync((r && r.message && r.message.category) || frm.doc.category);
+	});
 }

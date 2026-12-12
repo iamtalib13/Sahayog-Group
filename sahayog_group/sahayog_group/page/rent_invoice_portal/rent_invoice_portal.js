@@ -42,7 +42,7 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 		label: __("Rent Year"),
 		fieldtype: "Int",
 		fieldname: "year",
-		default: new Date().getFullYear(),
+		description: __("Leave blank to show all years."),
 		change: () => load_queue(),
 	});
 
@@ -70,7 +70,7 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 	function load_queue() {
 		$container.html(`<div class="text-muted p-4">${__("Loading invoice queue...")}</div>`);
 		frappe.call({
-			method: "sahayog_group.sahayog_group.doctype.rent_payment_schedule.rent_payment_schedule.get_admin_invoice_queue",
+			method: "sahayog_group.sahayog_group.rent_payment.get_admin_invoice_queue",
 			args: {
 				status_filter: status_field.get_value() || "All",
 				month: month_field.get_value() || "",
@@ -92,7 +92,7 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 		const can_review = is_reviewer();
 		const body_html = rows
 			.map((row, idx) => {
-				const can_upload = row.schedule_status !== "Approved" && row.schedule_status !== "Paid";
+				const can_upload = row.docstatus === 0;
 				const action_label = row.invoice_status === "Rejected" ? __("Resubmit") : __("Upload / Edit");
 				const file_link = row.invoice_file
 					? `<a href="${frappe.utils.escape_html(row.invoice_file)}" target="_blank">${__("View File")}</a>`
@@ -114,8 +114,8 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 
 				return `
 					<tr>
-						<td><a href="/app/rent-payment-schedule/${encodeURIComponent(row.schedule_name)}">${frappe.utils.escape_html(row.schedule_name)}</a></td>
-						<td>${frappe.utils.escape_html(row.sol_id || "-")} / ${frappe.utils.escape_html(row.branch_name || "-")}</td>
+						<td><a href="/app/payment-entry/${encodeURIComponent(row.payment_entry)}">${frappe.utils.escape_html(row.payment_entry)}</a></td>
+						<td>${frappe.utils.escape_html(row.branch_name || "-")}</td>
 						<td>${frappe.utils.escape_html(row.rent_month)} ${row.rent_year}</td>
 						<td>${frappe.utils.escape_html(row.landlord_name)}<div class="small text-muted">${frappe.utils.escape_html(row.payment_mode || "")}${row.gst_applicable ? " (GST)" : ""}</div></td>
 						<td class="text-right">${format_currency(row.net_payable)}</td>
@@ -133,8 +133,8 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 				<table class="table table-bordered table-hover bg-white">
 					<thead>
 						<tr>
-							<th>${__("Schedule")}</th>
-							<th>${__("SOL / Branch")}</th>
+							<th>${__("Payment Entry")}</th>
+							<th>${__("Branch")}</th>
 							<th>${__("Period")}</th>
 							<th>${__("Landlord")}</th>
 							<th class="text-right">${__("Net Payable")}</th>
@@ -193,10 +193,9 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 			primary_action_label: row.invoice_status === "Rejected" ? __("Resubmit") : __("Save Invoice"),
 			primary_action(values) {
 				frappe.call({
-					method: "sahayog_group.sahayog_group.doctype.rent_payment_schedule.rent_payment_schedule.upload_or_resubmit_invoice",
+					method: "sahayog_group.sahayog_group.rent_payment.upload_or_resubmit_invoice",
 					args: {
-						schedule_name: row.schedule_name,
-						item_name: row.item_name,
+						payment_entry: row.payment_entry,
 						...values,
 					},
 					callback: () => {
@@ -214,8 +213,8 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 		if (action === "Verify") {
 			frappe.confirm(__("Verify invoice for {0}?", [row.landlord_name]), () => {
 				frappe.call({
-					method: "sahayog_group.sahayog_group.doctype.rent_payment_schedule.rent_payment_schedule.review_schedule_invoice",
-					args: { schedule_name: row.schedule_name, item_name: row.item_name, action: "Verify" },
+					method: "sahayog_group.sahayog_group.rent_payment.review_payment_invoice",
+					args: { payment_entry: row.payment_entry, action: "Verify" },
 					callback: () => {
 						frappe.show_alert({ message: __("Invoice verified."), indicator: "green" });
 						load_queue();
@@ -229,10 +228,9 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 			[{ fieldname: "remarks", fieldtype: "Small Text", label: __("Return Remarks"), reqd: 1 }],
 			(v) => {
 				frappe.call({
-					method: "sahayog_group.sahayog_group.doctype.rent_payment_schedule.rent_payment_schedule.review_schedule_invoice",
+					method: "sahayog_group.sahayog_group.rent_payment.review_payment_invoice",
 					args: {
-						schedule_name: row.schedule_name,
-						item_name: row.item_name,
+						payment_entry: row.payment_entry,
 						action: "Reject",
 						remarks: v.remarks,
 					},

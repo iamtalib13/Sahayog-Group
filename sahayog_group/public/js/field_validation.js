@@ -20,8 +20,6 @@ const SYJ_RULES = {
 	"Compliance Project": { project: "letters" },
 	"Evidence Type": { type_name: "letters" },
 	"Compliance Landlord Item": SYJ_LANDLORD_FIELDS,
-	"Rent Schedule Item": SYJ_LANDLORD_FIELDS,
-	"Rent Payment Schedule": { sol_id: "digits", branch_name: "letters" },
 	"Compliance Request": { application_reference_no: "alphanumeric" },
 	"Evidence Item": { period: "alphanumeric", arn__reference_no: "alphanumeric" },
 	"Evidence File Version": { period: "alphanumeric" },

@@ -64,6 +64,7 @@
   "increment_amount",
   "increment_frequency",
   "custom_increment_months",
+  "next_increment_date",
   "section_break_nuyp",
   "rent_increments",
   "landlords_section",
@@ -496,6 +497,14 @@
    "fieldtype": "Int",
    "label": "Custom Increment (Months)",
    "mandatory_depends_on": "eval:doc.increment_frequency=='Custom'"
+  },
+  {
+   "depends_on": "eval:doc.is_rent==1",
+   "description": "Next date on which rent escalation takes effect (from Rent Increment Schedule).",
+   "fieldname": "next_increment_date",
+   "fieldtype": "Date",
+   "label": "Next Increment Date",
+   "read_only": 1
   },
   {
    "depends_on": "eval:doc.is_rent==1",

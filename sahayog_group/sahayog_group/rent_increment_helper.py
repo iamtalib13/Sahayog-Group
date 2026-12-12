@@ -1,5 +1,5 @@
 import frappe
-from frappe.utils import add_days, add_months, getdate, flt
+from frappe.utils import add_days, add_months, getdate, nowdate, flt
 
 FREQ_MONTHS_MAP = {
     "Every 11 Months": 11,
@@ -39,6 +39,7 @@ def generate_rent_increments(doc):
     doc.set("rent_increments", [])
 
     if not start_date or not end_date or initial_rent <= 0 or months_step <= 0:
+        doc.set("next_increment_date", None)
         return
 
     start_d = getdate(start_date)
@@ -84,3 +85,10 @@ def generate_rent_increments(doc):
             })
 
         cur_start = next_date
+
+    # Next escalation date (BRD Sec 9): first period starting after today.
+    today = getdate(nowdate())
+    doc.set("next_increment_date", next(
+        (r.effective_from for r in doc.get("rent_increments") or [] if getdate(r.effective_from) > today),
+        None,
+    ))

@@ -157,10 +157,9 @@ scheduler_events = {
 		"sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.check_and_set_overdue",
 		"sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.send_compliance_alerts",
 		"sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.escalate_unacknowledged_alerts",
-		"sahayog_group.sahayog_group.doctype.rent_payment_schedule.rent_payment_schedule.apply_auto_rent_increments",
 	],
 	"monthly": [
-		"sahayog_group.sahayog_group.doctype.rent_payment_schedule.rent_payment_schedule.generate_all_monthly_rent_schedules",
+		"sahayog_group.sahayog_group.rent_payment.generate_all_rent_payment_entries",
 	],
 }
 # old_scheduler = {
@@ -299,7 +298,10 @@ doc_events = {
 		"on_update": "sahayog_group.sahayog_group.audit_controls.request_on_update",
 	},
 	"Payment Entry": {
-		"validate": "sahayog_group.sahayog_group.rent_landlord_validation.validate_payment_entry_compliance_landlord",
+		"validate": [
+			"sahayog_group.sahayog_group.rent_landlord_validation.validate_payment_entry_compliance_landlord",
+			"sahayog_group.sahayog_group.rent_payment.validate_rent_payment_on_submit",
+		],
 	},
 }
 

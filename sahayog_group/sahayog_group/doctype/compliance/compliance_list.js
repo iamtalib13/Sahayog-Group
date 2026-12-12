@@ -59,7 +59,7 @@ const ADD_COMPLIANCE_TYPE_MAP = {
 		label: __("Doctor / Consultant"),
 		description: __("Doctor / consultant registration"),
 		icon: "stethoscope",
-		category: "Professional Registrations",
+		category: "Doctor License",
 		obligation_type: "Agreement",
 		company: "Sahayog Super Multispecialty Hospital",
 	},
@@ -67,7 +67,7 @@ const ADD_COMPLIANCE_TYPE_MAP = {
 		label: __("Vehicle"),
 		description: __("RC, PUC, permit & insurance validity"),
 		icon: "car",
-		category: "Vehicle Compliance",
+		category: "Vehicle",
 		obligation_type: "Licence",
 		company: "Sahayog Super Multispecialty Hospital",
 	},
@@ -75,7 +75,7 @@ const ADD_COMPLIANCE_TYPE_MAP = {
 		label: __("Insurance"),
 		description: __("Insurance policy"),
 		icon: "shield-check",
-		category: "Insurance / Risk Transfer",
+		category: "Insurance",
 		obligation_type: "Agreement",
 		company: "Sahayog Super Multispecialty Hospital",
 	},
@@ -227,13 +227,22 @@ function show_add_compliance_dialog() {
 			if (selected_type) {
 				defaults[selected_type] = 1;
 				const type = ADD_COMPLIANCE_TYPE_MAP[selected_type];
-				defaults.category = type.category;
 				defaults.obligation_type = type.obligation_type;
 				defaults.company = type.company;
 				if (selected_type === "is_rent") {
 					defaults.recurrence = "Monthly";
 					defaults.no_of_owners = 1;
 				}
+				// Category docnames are CC-# (e.g. CC-1 = "Rent & Lease" title):
+				// resolve the docname by title so the Link field is valid.
+				frappe.db
+					.get_value("Compliance Category", { category: type.category }, "name")
+					.then((r) => {
+						const category_name = r && r.message && r.message.name;
+						if (category_name) defaults.category = category_name;
+						frappe.new_doc("Compliance", defaults);
+					});
+				return;
 			}
 			// Opens the same (full) new Compliance form; the selected type makes
 			// the matching tab visible via the existing depends_on rules.

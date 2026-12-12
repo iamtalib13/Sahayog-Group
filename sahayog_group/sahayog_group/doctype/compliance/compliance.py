@@ -13,9 +13,9 @@ from sahayog_group.sahayog_group.rent_landlord_validation import validate_landlo
 # Must stay in sync with COMPLIANCE_TYPE_MAP in compliance.js.
 COMPLIANCE_TYPE_FLAGS = {
     "is_rent": {"category": "Rent & Lease", "obligation_type": "Agreement"},
-    "is_doctor": {"category": "Professional Registrations", "obligation_type": "Agreement"},
-    "is_vehicle": {"category": "Vehicle Compliance", "obligation_type": "Licence"},
-    "is_insurance": {"category": "Insurance / Risk Transfer", "obligation_type": "Agreement"},
+    "is_doctor": {"category": "Doctor License", "obligation_type": "Agreement"},
+    "is_vehicle": {"category": "Vehicle", "obligation_type": "Licence"},
+    "is_insurance": {"category": "Insurance", "obligation_type": "Agreement"},
 }
 
 TYPE_MANAGED_OBLIGATION_TYPES = {"Agreement", "Licence"}
@@ -56,7 +56,11 @@ class Compliance(Document):
         """Server-side mirror of the form logic so API / imports stay consistent."""
         for flag in self.get_active_compliance_types():
             config = COMPLIANCE_TYPE_FLAGS[flag]
-            self.category = config["category"]
+            # Category docnames are CC-#; config holds the title - resolve it.
+            self.category = (
+                frappe.db.get_value("Compliance Category", {"category": config["category"]}, "name")
+                or config["category"]
+            )
             if not self.obligation_type or self.obligation_type in TYPE_MANAGED_OBLIGATION_TYPES:
                 self.obligation_type = config["obligation_type"]
 
