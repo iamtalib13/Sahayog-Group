@@ -391,3 +391,158 @@ def get_neft_export_rows(compliance_name, month=None, year=None):
 			"invoice_status": pe.rent_invoice_status or "",
 		})
 	return rows
+
+
+# --- Payment Entry form layout (business-flow order) -----------------------
+# Standard fields keep their ERPNext design; only ordering, section
+# labels and a few visibility/read-only properties are adjusted. Runs on
+# every migrate (after_migrate hook) because DocType sync resets field
+# order from ERPNext's JSON on each migrate.
+
+_PAYMENT_DETAILS_FIELDS = [
+	"naming_series", "payment_type", "company", "compliance",
+	"column_break_5", "posting_date", "mode_of_payment", "bank_account",
+]
+_RENT_FIELDS = [
+	"rent_payment_section",
+	"rent_month", "rent_invoice_number", "rent_invoice_status",
+	"rent_gst_applicable", "rent_gross_amount", "rent_tds_amount",
+	"rent_col_break_1",
+	"rent_year", "rent_invoice_date", "rent_invoice_file",
+	"rent_invoice_amount", "rent_gst_amount", "rent_net_payable",
+	"rent_return_remarks", "rent_resubmitted_on", "rent_payment_mode",
+]
+_PARTY_FIELDS = [
+	"party_section", "party_type", "party", "party_name",
+	"book_advance_payments_in_separate_party_account", "column_break_11",
+	"party_bank_account", "contact_person", "contact_email",
+	"apply_tds", "tax_withholding_category",
+]
+_ACCOUNTING_FIELDS = [
+	"payment_accounts_section", "paid_from", "paid_from_account_currency",
+	"column_break_18", "paid_to", "paid_to_account_currency",
+	"cost_center", "project",
+]
+_AMOUNT_FIELDS = [
+	"payment_amounts_section", "paid_amount", "source_exchange_rate",
+	"base_paid_amount", "column_break_21", "received_amount",
+	"target_exchange_rate", "base_received_amount",
+	"reference_no", "reference_date", "clearance_date",
+]
+_MOVED_FIELDS = set(
+	_PAYMENT_DETAILS_FIELDS + _RENT_FIELDS + _PARTY_FIELDS
+	+ _ACCOUNTING_FIELDS + _AMOUNT_FIELDS
+	+ ["type_of_payment", "rent_col_break_2", "rent_col_break_3", "rent_col_break_4"]
+)
+
+
+def organize_payment_entry_layout():
+	"""Reorder Payment Entry fields into business-flow sections (after_migrate)."""
+	if not frappe.db.exists("DocType", "Payment Entry"):
+		return
+	meta = frappe.get_meta("Payment Entry", cached=False)
+	current = [f.fieldname for f in meta.fields]
+	if "type_of_payment" not in current or "rent_payment_section" not in current:
+		return
+
+	present = set(current)
+
+	def seg(names):
+		return [n for n in names if n in present]
+
+	payment_details = seg(["type_of_payment"] + _PAYMENT_DETAILS_FIELDS)
+	rent = seg(_RENT_FIELDS)
+	party = seg(_PARTY_FIELDS)
+	accounting = seg(_ACCOUNTING_FIELDS)
+	amount = seg(_AMOUNT_FIELDS)
+
+	rest = [f for f in current if f not in _MOVED_FIELDS]
+	final = payment_details + rent + party + accounting + amount + rest
+
+	# Sanity: every current field except dropped rent column breaks stays once.
+	dropped = {"rent_col_break_2", "rent_col_break_3", "rent_col_break_4"}
+	if set(final) != present - dropped or len(final) != len(set(final)):
+		frappe.logger("rent_payment").error(
+			"Payment Entry layout reorder skipped: field set mismatch"
+		)
+		return
+
+	# 1) Extra rent column breaks are obsolete in the 2-column layout.
+	for break_name in ("rent_col_break_2", "rent_col_break_3", "rent_col_break_4"):
+		cf_name = frappe.db.get_value(
+			"Custom Field", {"dt": "Payment Entry", "fieldname": break_name}, "name"
+		)
+		if cf_name:
+			frappe.delete_doc("Custom Field", cf_name, ignore_permissions=True, force=True)
+
+	# 2) Standard fields: reorder via DocField idx.
+	docfields = {
+		r.fieldname: r.name
+		for r in frappe.db.get_all(
+			"DocField", filters={"parent": "Payment Entry"}, fields=["name", "fieldname"]
+		)
+	}
+	for pos, fieldname in enumerate(final, 1):
+		if fieldname in docfields:
+			frappe.db.set_value("DocField", docfields[fieldname], "idx", pos, update_modified=False)
+
+	# 3) Custom fields: re-anchor insert_after to the previous field.
+	custom_names = {
+		r.fieldname: r.name
+		for r in frappe.db.get_all(
+			"Custom Field", filters={"dt": "Payment Entry"}, fields=["name", "fieldname"]
+		)
+	}
+	previous = None
+	for fieldname in final:
+		if fieldname in custom_names and previous:
+			frappe.db.set_value(
+				"Custom Field", custom_names[fieldname], "insert_after", previous,
+				update_modified=False,
+			)
+		previous = fieldname
+
+	# 4) Section labels for the business-flow sections (standard fields).
+	for fieldname, label in (
+		("type_of_payment", "Payment Details"),
+		("rent_payment_section", "Rent & Invoice Details"),
+		("party_section", "Party & Bank Details"),
+		("payment_accounts_section", "Accounting Details"),
+		("payment_amounts_section", "Payment Amount & Reference"),
+	):
+		frappe.make_property_setter(
+			{
+				"doctype": "Payment Entry",
+				"fieldname": fieldname,
+				"property": "label",
+				"value": label,
+			},
+			is_system_generated=False,
+		)
+
+	# 5) Auto-fetched party/contact fields are read-only (standard fields).
+	for fieldname in ("party_name", "contact_person", "contact_email"):
+		frappe.make_property_setter(
+			{
+				"doctype": "Payment Entry",
+				"fieldname": fieldname,
+				"property": "read_only",
+				"value": "1",
+			},
+			is_system_generated=False,
+		)
+
+	# 6) Conditional visibility on rent custom fields.
+	cf_updates = {
+		"rent_gst_amount": {"depends_on": "eval:doc.rent_gst_applicable || doc.rent_gst_amount"},
+	}
+	for fieldname in (
+		"rent_invoice_number", "rent_invoice_date", "rent_invoice_amount", "rent_invoice_file",
+	):
+		cf_updates[fieldname] = {"depends_on": 'eval:doc.rent_invoice_status != "Not Required"'}
+	for fieldname, props in cf_updates.items():
+		if fieldname in custom_names:
+			frappe.db.set_value("Custom Field", custom_names[fieldname], props, update_modified=False)
+
+	frappe.clear_cache(doctype="Payment Entry")
+	frappe.db.commit()

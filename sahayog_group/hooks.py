@@ -317,4 +317,7 @@ doctype_tree_js = {
 
 
 
-after_migrate = ["sahayog_group.sahayog_group.roles.setup_roles"]
+after_migrate = [
+	"sahayog_group.sahayog_group.roles.setup_roles",
+	"sahayog_group.sahayog_group.rent_payment.organize_payment_entry_layout",
+]
