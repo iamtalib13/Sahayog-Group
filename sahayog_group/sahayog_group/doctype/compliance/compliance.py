@@ -295,6 +295,17 @@ def create_request(compliance_doc, start_date, due_date, previous_record=None):
         req.puc_validity = compliance_doc.puc_validity
         req.permit_validity = compliance_doc.permit_validity
         req.tax_receipt_validity = compliance_doc.tax_receipt_validity
+    if compliance_doc.get("is_insurance"):
+        req.insurance_policy_type = compliance_doc.insurance_policy_type
+        req.insurer = compliance_doc.insurer
+        req.insurance_policy_no = compliance_doc.insurance_policy_no
+        req.sum_insured = compliance_doc.sum_insured
+        req.insurance_premium = compliance_doc.insurance_premium
+        req.insurance_start_date = compliance_doc.insurance_start_date
+        req.insurance_end_date = compliance_doc.insurance_end_date
+        req.insurance_location = compliance_doc.insurance_location
+        req.insurance_status = compliance_doc.insurance_status
+        req.insurance_remarks = compliance_doc.insurance_remarks
     req.flags.ignore_permissions = True
     req.insert()
     return req

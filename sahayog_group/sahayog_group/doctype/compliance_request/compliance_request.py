@@ -115,6 +115,17 @@ def _get_compliance_rule_and_assignments(compliance_name):
             rule["indemnity_amount"] = master.get("indemnity_amount")
             rule["indemnity_start_date"] = master.get("indemnity_start_date")
             rule["indemnity_end_date"] = master.get("indemnity_end_date")
+        if master.get("is_insurance"):
+            rule["insurance_policy_type"] = master.get("insurance_policy_type")
+            rule["insurer"] = master.get("insurer")
+            rule["insurance_policy_no"] = master.get("insurance_policy_no")
+            rule["sum_insured"] = master.get("sum_insured")
+            rule["insurance_premium"] = master.get("insurance_premium")
+            rule["insurance_start_date"] = master.get("insurance_start_date")
+            rule["insurance_end_date"] = master.get("insurance_end_date")
+            rule["insurance_location"] = master.get("insurance_location")
+            rule["insurance_status"] = master.get("insurance_status")
+            rule["insurance_remarks"] = master.get("insurance_remarks")
         if master.get("is_vehicle"):
             rule["vehicle_name"] = master.get("vehicle_name")
             rule["vehicle_category"] = master.get("vehicle_category")

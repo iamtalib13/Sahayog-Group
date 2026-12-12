@@ -48,6 +48,18 @@
   "puc_validity",
   "permit_validity",
   "tax_receipt_validity",
+  "insurance_details_section",
+  "insurance_policy_type",
+  "insurer",
+  "insurance_policy_no",
+  "sum_insured",
+  "insurance_premium",
+  "cb_insurance_1",
+  "insurance_start_date",
+  "insurance_end_date",
+  "insurance_location",
+  "insurance_status",
+  "insurance_remarks",
   "applicability_section",
   "applicability_reviewer",
   "cb_applicability",
@@ -688,6 +700,76 @@
    "fieldname": "tax_receipt_validity",
    "fieldtype": "Date",
    "label": "Tax Receipt Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurance_details_section",
+   "fieldtype": "Section Break",
+   "label": "Insurance Details"
+  },
+  {
+   "fieldname": "insurance_policy_type",
+   "fieldtype": "Data",
+   "label": "Policy Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurer",
+   "fieldtype": "Data",
+   "label": "Insurer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurance_policy_no",
+   "fieldtype": "Data",
+   "label": "Policy No.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sum_insured",
+   "fieldtype": "Currency",
+   "label": "Sum Insured",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurance_premium",
+   "fieldtype": "Currency",
+   "label": "Premium Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_insurance_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "insurance_start_date",
+   "fieldtype": "Date",
+   "label": "Policy Start Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurance_end_date",
+   "fieldtype": "Date",
+   "label": "Policy End Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurance_location",
+   "fieldtype": "Data",
+   "label": "Location / Covered Units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "insurance_status",
+   "fieldtype": "Select",
+   "label": "Policy Status",
+   "read_only": 1,
+   "options": "\nActive\nExpired\nCancelled\nPending"
+  },
+  {
+   "fieldname": "insurance_remarks",
+   "fieldtype": "Small Text",
+   "label": "Insurance Remarks",
    "read_only": 1
   }
  ],
