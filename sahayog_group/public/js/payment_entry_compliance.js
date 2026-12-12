@@ -1,4 +1,19 @@
 frappe.ui.form.on("Payment Entry", {
+	setup(frm) {
+		// Rent entries only offer the two BRD payment modes; standard
+		// modes remain available on regular payment entries.
+		frm.set_query("mode_of_payment", (doc) => {
+			if (doc.rent_month) {
+				return {
+					filters: {
+						name: ["in", ["Sahayog Savings Account", "External Bank - NEFT"]],
+					},
+				};
+			}
+			return {};
+		});
+	},
+
 	refresh(frm) {
 		_sync_compliance_landlord_filter(frm);
 		_setup_rent_invoice_actions(frm);

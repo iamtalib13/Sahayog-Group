@@ -64,6 +64,24 @@ def _requires_invoice(row):
 	return row.payment_mode == "External Bank - NEFT" or bool(row.gst_applicable)
 
 
+def _mode_of_payment_for(row):
+	"""ERPNext Mode of Payment for generation, tolerant of site setup.
+
+	Rent modes are the Mode of Payment documents themselves ("Sahayog
+	Savings Account" / "External Bank - NEFT", ensured by patch), so the
+	rent entry's mode_of_payment carries the BRD payment mode. Until that
+	patch has run on a site, fall back to standard modes instead of
+	failing link validation.
+	"""
+	preferred = row.payment_mode or ""
+	if preferred and frappe.db.exists("Mode of Payment", preferred):
+		return preferred
+	for fallback in ("Wire Transfer", "Bank", "Cash"):
+		if frappe.db.exists("Mode of Payment", fallback):
+			return fallback
+	return None
+
+
 def _generate_for_compliance(compliance_name, month, year):
 	comp = frappe.get_doc("Compliance", compliance_name)
 	if not comp.is_rent:
@@ -124,7 +142,7 @@ def _generate_for_compliance(compliance_name, month, year):
 			"received_amount": net,
 			"reference_no": reference_no,
 			"reference_date": posting_date,
-			"mode_of_payment": "Cash" if row.payment_mode == "Sahayog Savings Account" else "Bank",
+			"mode_of_payment": _mode_of_payment_for(row),
 			"compliance": comp.name,
 			"cost_center": comp.branch,
 			"remarks": f"Rent {month} {year} | {comp.name} | {supplier} | Gross {gross} TDS {tds} GST {gst} Net {net}",
