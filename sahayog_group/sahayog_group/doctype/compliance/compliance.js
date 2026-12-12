@@ -396,7 +396,10 @@ function setup_rent_payment_buttons(frm) {
 					const created = msg.created || [];
 					const skipped = msg.skipped || [];
 					const period = `${v.rent_month} ${v.rent_year}`;
-					const bullet_list = (names) => names.map((n) => `• ${frappe.utils.escape_html(n)}`).join("<br>");
+					const bullet_list = (names) =>
+						names
+							.map((n) => `• ${frappe.utils.get_form_link("Payment Entry", n, true, frappe.utils.escape_html(n))}`)
+							.join("<br>");
 
 					let title, message, indicator;
 					if (created.length) {
