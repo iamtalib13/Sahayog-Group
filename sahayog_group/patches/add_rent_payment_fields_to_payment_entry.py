@@ -98,13 +98,6 @@ def execute():
 					"read_only": 1,
 				},
 				{
-					"fieldname": "rent_gst_invoice_received",
-					"label": "Rent GST Invoice Received",
-					"fieldtype": "Check",
-					"default": "0",
-					"read_only": 1,
-				},
-				{
 					"fieldname": "rent_return_remarks",
 					"label": "Rent Invoice Return Remarks",
 					"fieldtype": "Small Text",

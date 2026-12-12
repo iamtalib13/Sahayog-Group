@@ -35,3 +35,4 @@ sahayog_group.patches.sync_site_parity_customizations
 sahayog_group.patches.remove_dev_only_client_script
 sahayog_group.patches.set_supplier_group_default_landlord
 sahayog_group.patches.set_payment_type_default_pay
+sahayog_group.patches.remove_rent_gst_invoice_received_field

@@ -189,8 +189,6 @@ def validate_rent_payment_on_submit(doc, method=None):
 	# portal): advance Pending -> Uploaded so the portal/checker flow sees it.
 	if doc.get("rent_invoice_file") and doc.get("rent_invoice_status") == "Pending":
 		doc.rent_invoice_status = "Uploaded"
-		if doc.get("rent_gst_applicable"):
-			doc.rent_gst_invoice_received = 1
 	if doc.docstatus != 1:
 		return
 	requires = doc.get("rent_payment_mode") == "External Bank - NEFT" or doc.get("rent_gst_applicable")
@@ -233,7 +231,6 @@ def get_admin_invoice_queue(status_filter=None, month=None, year=None):
 			pe.party AS landlord_name,
 			pe.rent_payment_mode AS payment_mode,
 			pe.rent_gst_applicable AS gst_applicable,
-			pe.rent_gst_invoice_received AS gst_invoice_received,
 			pe.rent_gross_amount AS gross_rent,
 			pe.rent_gst_amount AS gst_amount,
 			pe.rent_tds_amount AS tds_amount,
@@ -277,7 +274,6 @@ def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invo
 	doc.rent_invoice_amount = flt(invoice_amount)
 	doc.rent_invoice_file = invoice_file
 	doc.rent_invoice_status = "Uploaded"
-	doc.rent_gst_invoice_received = 1 if doc.rent_gst_applicable and invoice_file else 0
 	if was_rejected:
 		doc.rent_resubmitted_on = now_datetime()
 
