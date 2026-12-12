@@ -107,6 +107,18 @@ frappe.ui.form.on("Compliance", {
 		sync_type_from_category(frm);
 	},
 
+	branch(frm) {
+		// Auto-populate Zone/State from the selected Branch Cost Center.
+		// (Previously only in a DB Client Script on the dev site - now in code
+		// so every site behaves the same after pull + migrate.)
+		if (!frm.doc.branch) return;
+		frappe.db.get_value("Cost Center", frm.doc.branch, ["custom_zone", "custom_state"], (r) => {
+			if (!r) return;
+			if (r.custom_zone) frm.set_value("zone", r.custom_zone);
+			if (r.custom_state) frm.set_value("state", r.custom_state);
+		});
+	},
+
 	department(frm) {
 		fill_department_head(frm);
 	},

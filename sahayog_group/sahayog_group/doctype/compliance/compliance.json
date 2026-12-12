@@ -818,11 +818,13 @@
   {
    "default": "30",
    "description": "Lead time in days before due date when the compliance request should auto-trigger.",
+   "depends_on": "eval:!doc.is_rent",
    "fieldname": "days_to_start_in_advance",
    "fieldtype": "Int",
    "label": "Days to Start in Advance"
   },
   {
+   "depends_on": "eval:!doc.is_rent",
    "fieldname": "risk_section",
    "fieldtype": "Section Break",
    "label": "Risk & Governance Control"
