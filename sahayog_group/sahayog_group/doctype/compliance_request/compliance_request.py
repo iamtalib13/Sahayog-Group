@@ -115,6 +115,16 @@ def _get_compliance_rule_and_assignments(compliance_name):
             rule["indemnity_amount"] = master.get("indemnity_amount")
             rule["indemnity_start_date"] = master.get("indemnity_start_date")
             rule["indemnity_end_date"] = master.get("indemnity_end_date")
+        if master.get("is_vehicle"):
+            rule["vehicle_name"] = master.get("vehicle_name")
+            rule["vehicle_category"] = master.get("vehicle_category")
+            rule["vehicle_registration_no"] = master.get("vehicle_registration_no")
+            rule["speed_limit_device_cert"] = master.get("speed_limit_device_cert")
+            rule["rc_validity"] = master.get("rc_validity")
+            rule["vehicle_insurance_validity"] = master.get("vehicle_insurance_validity")
+            rule["puc_validity"] = master.get("puc_validity")
+            rule["permit_validity"] = master.get("permit_validity")
+            rule["tax_receipt_validity"] = master.get("tax_receipt_validity")
 
     assignments = frappe.get_all(
         "Compliance Assignment Item",

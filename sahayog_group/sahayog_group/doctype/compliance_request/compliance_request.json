@@ -37,6 +37,17 @@
   "column_break_xgdu",
   "indemnity_start_date",
   "indemnity_end_date",
+  "vehicle_details_section",
+  "vehicle_name",
+  "vehicle_category",
+  "vehicle_registration_no",
+  "cb_vehicle_1",
+  "speed_limit_device_cert",
+  "rc_validity",
+  "vehicle_insurance_validity",
+  "puc_validity",
+  "permit_validity",
+  "tax_receipt_validity",
   "applicability_section",
   "applicability_reviewer",
   "cb_applicability",
@@ -615,6 +626,69 @@
   {
    "fieldname": "column_break_xgdu",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vehicle_details_section",
+   "fieldtype": "Section Break",
+   "label": "Vehicle Details"
+  },
+  {
+   "fieldname": "vehicle_name",
+   "fieldtype": "Data",
+   "label": "Vehicle Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vehicle_category",
+   "fieldtype": "Data",
+   "label": "Category of Vehicle",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vehicle_registration_no",
+   "fieldtype": "Data",
+   "label": "Registration No.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_vehicle_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "speed_limit_device_cert",
+   "fieldtype": "Data",
+   "label": "Speed Limit Device Certificate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rc_validity",
+   "fieldtype": "Date",
+   "label": "RC Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vehicle_insurance_validity",
+   "fieldtype": "Date",
+   "label": "Insurance Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "puc_validity",
+   "fieldtype": "Date",
+   "label": "PUC Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "permit_validity",
+   "fieldtype": "Date",
+   "label": "Permit Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tax_receipt_validity",
+   "fieldtype": "Date",
+   "label": "Tax Receipt Validity",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,

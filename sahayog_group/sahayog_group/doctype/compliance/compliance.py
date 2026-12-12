@@ -285,6 +285,16 @@ def create_request(compliance_doc, start_date, due_date, previous_record=None):
         req.indemnity_amount = compliance_doc.indemnity_amount
         req.indemnity_start_date = compliance_doc.indemnity_start_date
         req.indemnity_end_date = compliance_doc.indemnity_end_date
+    if compliance_doc.get("is_vehicle"):
+        req.vehicle_name = compliance_doc.vehicle_name
+        req.vehicle_category = compliance_doc.vehicle_category
+        req.vehicle_registration_no = compliance_doc.vehicle_registration_no
+        req.speed_limit_device_cert = compliance_doc.speed_limit_device_cert
+        req.rc_validity = compliance_doc.rc_validity
+        req.vehicle_insurance_validity = compliance_doc.vehicle_insurance_validity
+        req.puc_validity = compliance_doc.puc_validity
+        req.permit_validity = compliance_doc.permit_validity
+        req.tax_receipt_validity = compliance_doc.tax_receipt_validity
     req.flags.ignore_permissions = True
     req.insert()
     return req

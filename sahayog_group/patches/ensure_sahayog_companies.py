@@ -92,6 +92,8 @@ def execute():
 		account_type="Tax", root_type="Liability")
 	_ensure_account("TDS Payable on Rent", f"Duties and Taxes - {abbr}", MULTISTATE, abbr,
 		account_type="Tax", root_type="Liability")
+	_ensure_account("Sahayog Bank", f"Bank Accounts - {abbr}", MULTISTATE, abbr,
+		account_type="Bank", root_type="Asset")
 
 	landlord_payable = _ensure_account(
 		"Landlord Payable", f"Accounts Payable - {abbr}", MULTISTATE, abbr,

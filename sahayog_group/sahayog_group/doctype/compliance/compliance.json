@@ -847,11 +847,12 @@
    "fieldtype": "Check",
    "label": "Is Critical (Enforce Maker-Checker)"
   },
-  {
-   "fieldname": "assignment_tab",
-   "fieldtype": "Tab Break",
-   "label": "Assignment"
-  },
+   {
+    "depends_on": "eval:!doc.is_rent",
+    "fieldname": "assignment_tab",
+    "fieldtype": "Tab Break",
+    "label": "Assignment"
+   },
   {
    "fieldname": "assignments_section",
    "fieldtype": "Section Break",
