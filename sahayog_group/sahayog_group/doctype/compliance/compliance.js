@@ -393,14 +393,43 @@ function setup_rent_payment_buttons(frm) {
 				freeze: true,
 				callback: (r) => {
 					const msg = r.message || {};
-					frappe.msgprint({
-						title: __("Payment Entries"),
-						message: __("Created: {0}<br>Skipped (already exists): {1}", [
-							(msg.created || []).join(", ") || "-",
-							(msg.skipped || []).join(", ") || "-",
-						]),
-						indicator: "green",
-					});
+					const created = msg.created || [];
+					const skipped = msg.skipped || [];
+					const period = `${v.rent_month} ${v.rent_year}`;
+					const bullet_list = (names) => names.map((n) => `• ${frappe.utils.escape_html(n)}`).join("<br>");
+
+					let title, message, indicator;
+					if (created.length) {
+						title = __("Payment Entries Created");
+						indicator = "green";
+						message =
+							(created.length === 1
+								? __("1 new Payment Entry created for {0}:", [period])
+								: __("{0} new Payment Entries created for {1}:", [created.length, period])) +
+							"<br>" + bullet_list(created);
+						if (skipped.length) {
+							message +=
+								"<br><br>" +
+								(skipped.length === 1
+									? __("1 entry already existed for this month, so it was not created again:", [])
+									: __("{0} entries already existed for this month, so they were not created again:", [skipped.length])) +
+								"<br>" + bullet_list(skipped);
+						}
+					} else if (skipped.length) {
+						title = __("Payment Entries Already Exist");
+						indicator = "orange";
+						message =
+							(skipped.length === 1
+								? __("No new entry created — the Payment Entry for {0} already exists:", [period])
+								: __("No new entries created — Payment Entries for {0} already exist:", [period])) +
+							"<br>" + bullet_list(skipped);
+					} else {
+						title = __("Payment Entries");
+						indicator = "orange";
+						message = __("No Payment Entries were created for {0}.", [period]);
+					}
+
+					frappe.msgprint({ title, message, indicator });
 					load_landlord_payment_history(frm);
 				},
 			});
