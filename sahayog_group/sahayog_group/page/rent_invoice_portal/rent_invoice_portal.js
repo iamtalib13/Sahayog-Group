@@ -25,7 +25,7 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 		label: __("Invoice Status"),
 		fieldtype: "Select",
 		fieldname: "status_filter",
-		options: ["All", "Rejected", "Pending", "Uploaded", "Verified"],
+		options: ["All", "Invoice Pending", "Invoice Uploaded", "Invoice Verified", "Invoice Rejected"],
 		default: "All",
 		change: () => load_queue(),
 	});
@@ -51,6 +51,18 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 	const $container = $('<div class="rent-invoice-portal-body p-3"></div>').appendTo(page.body);
 	let current_rows = [];
 
+
+	const status_badge = (st) => {
+		const colors = {
+			"Invoice Pending": "orange",
+			"Invoice Uploaded": "blue",
+			"Invoice Verified": "green",
+			"Invoice Rejected": "red",
+			"Invoice Not Required": "gray",
+		};
+		const c = colors[st] || "gray";
+		return `<span class="indicator-pill ${c}">${frappe.utils.escape_html(st || "Invoice Pending")}</span>`;
+	};
 
 	function load_queue() {
 		$container.html(`<div class="text-muted p-4">${__("Loading invoice queue...")}</div>`);

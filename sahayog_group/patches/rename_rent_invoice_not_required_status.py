@@ -1,11 +1,11 @@
 import frappe
 
-OPTIONS = "Pending\nUploaded\nVerified\nRejected\nInvoice Not Required"
+OPTIONS = "Invoice Pending\nInvoice Uploaded\nInvoice Verified\nInvoice Rejected\nInvoice Not Required"
 DESCRIPTION = (
 	"Invoice Not Required: Sahayog Savings landlord with GST not applicable - no invoice needed. "
-	"Pending: invoice required but not uploaded yet. Uploaded: invoice uploaded, awaiting checker verification. "
-	"Verified: checker verified - Payment Entry can be submitted. "
-	"Rejected: checker rejected with remarks - resubmit the invoice."
+	"Invoice Pending: invoice required but not uploaded yet. Invoice Uploaded: invoice uploaded, awaiting checker verification. "
+	"Invoice Verified: checker verified - Payment Entry can be submitted. "
+	"Invoice Rejected: checker rejected with remarks - resubmit the invoice."
 )
 
 
@@ -27,11 +27,18 @@ def execute():
 			update_modified=False,
 		)
 
-	frappe.db.set_value(
-		"Payment Entry",
-		{"rent_invoice_status": "Not Required"},
-		"rent_invoice_status",
-		"Invoice Not Required",
-		update_modified=False,
-	)
+	for old_value, new_value in (
+		("Not Required", "Invoice Not Required"),
+		("Pending", "Invoice Pending"),
+		("Uploaded", "Invoice Uploaded"),
+		("Verified", "Invoice Verified"),
+		("Rejected", "Invoice Rejected"),
+	):
+		frappe.db.set_value(
+			"Payment Entry",
+			{"rent_invoice_status": old_value},
+			"rent_invoice_status",
+			new_value,
+			update_modified=False,
+		)
 	frappe.db.commit()

@@ -97,20 +97,20 @@ function _sync_compliance_landlord_filter(frm, clear_invalid_party = false) {
 
 function _rent_invoice_status_badge(status) {
 	const colors = {
-		Pending: "orange",
-		Uploaded: "blue",
-		Verified: "green",
-		Rejected: "red",
+		"Invoice Pending": "orange",
+		"Invoice Uploaded": "blue",
+		"Invoice Verified": "green",
+		"Invoice Rejected": "red",
 		"Invoice Not Required": "gray",
 	};
 	const color = colors[status] || "gray";
-	return `<span class="indicator-pill ${color}">${frappe.utils.escape_html(status || "Pending")}</span>`;
+	return `<span class="indicator-pill ${color}">${frappe.utils.escape_html(status || "Invoice Pending")}</span>`;
 }
 
 function _setup_rent_invoice_actions(frm) {
 	if (!frm.doc.rent_month) return;
 
-	const status = frm.doc.rent_invoice_status || "Pending";
+	const status = frm.doc.rent_invoice_status || "Invoice Pending";
 	let intro = _rent_invoice_status_badge(status);
 	if (frm.doc.rent_return_remarks) {
 		intro += `<div class="text-danger small" style="margin-top: 4px;">${frappe.utils.escape_html(frm.doc.rent_return_remarks)}</div>`;
@@ -131,7 +131,7 @@ function _setup_rent_invoice_actions(frm) {
 		return true;
 	};
 
-	if (can_upload && ["Pending", "Rejected"].includes(status)) {
+	if (can_upload && ["Invoice Pending", "Invoice Rejected"].includes(status)) {
 		frm.add_custom_button(
 			status === "Rejected" ? __("Resubmit Invoice") : __("Upload Invoice"),
 			() => {
@@ -140,7 +140,7 @@ function _setup_rent_invoice_actions(frm) {
 			__("Rent Invoice")
 		);
 	}
-	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Verified") {
+	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Invoice Verified") {
 		frm.add_custom_button(
 			__("Verify Invoice"),
 			() => {
@@ -149,7 +149,7 @@ function _setup_rent_invoice_actions(frm) {
 			__("Rent Invoice")
 		);
 	}
-	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Rejected") {
+	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Invoice Rejected") {
 		frm.add_custom_button(
 			__("Reject Invoice"),
 			() => {
@@ -163,7 +163,7 @@ function _setup_rent_invoice_actions(frm) {
 function _open_rent_invoice_upload_dialog(frm) {
 	const doc = frm.doc;
 	const d = new frappe.ui.Dialog({
-		title: doc.rent_invoice_status === "Rejected" ? __("Resubmit Rejected Invoice") : __("Upload Invoice"),
+		title: doc.rent_invoice_status === "Invoice Rejected" ? __("Resubmit Rejected Invoice") : __("Upload Invoice"),
 		fields: [
 			{
 				fieldname: "return_remarks_banner",
@@ -201,7 +201,7 @@ function _open_rent_invoice_upload_dialog(frm) {
 				reqd: 1,
 			},
 		],
-		primary_action_label: doc.rent_invoice_status === "Rejected" ? __("Resubmit") : __("Save Invoice"),
+		primary_action_label: doc.rent_invoice_status === "Invoice Rejected" ? __("Resubmit") : __("Save Invoice"),
 		primary_action(values) {
 			frappe.call({
 				method: "sahayog_group.sahayog_group.rent_payment.upload_or_resubmit_invoice",

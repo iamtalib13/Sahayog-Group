@@ -154,7 +154,7 @@ def _generate_for_compliance(compliance_name, month, year):
 			"rent_gst_amount": gst,
 			"rent_tds_amount": tds,
 			"rent_net_payable": net,
-			"rent_invoice_status": "Pending" if _requires_invoice(row) else "Invoice Not Required",
+			"rent_invoice_status": "Invoice Pending" if _requires_invoice(row) else "Invoice Not Required",
 		})
 		pe.setup_party_account_field()
 		pe.set_missing_values()
@@ -205,12 +205,12 @@ def validate_rent_payment_on_submit(doc, method=None):
 		return
 	# Invoice attached directly on the Payment Entry form (instead of the
 	# portal): advance Pending -> Uploaded so the portal/checker flow sees it.
-	if doc.get("rent_invoice_file") and doc.get("rent_invoice_status") == "Pending":
-		doc.rent_invoice_status = "Uploaded"
+	if doc.get("rent_invoice_file") and doc.get("rent_invoice_status") == "Invoice Pending":
+		doc.rent_invoice_status = "Invoice Uploaded"
 	if doc.docstatus != 1:
 		return
 	requires = doc.get("rent_payment_mode") == "External Bank - NEFT" or doc.get("rent_gst_applicable")
-	if requires and doc.get("rent_invoice_status") != "Verified":
+	if requires and doc.get("rent_invoice_status") != "Invoice Verified":
 		frappe.throw(
 			_("Rent invoice must be uploaded and Verified before this Payment Entry can be submitted.")
 		)
@@ -263,7 +263,7 @@ def get_admin_invoice_queue(status_filter=None, month=None, year=None):
 			pe.docstatus
 		FROM `tabPayment Entry` pe
 		WHERE {' AND '.join(conditions)}
-		ORDER BY FIELD(pe.rent_invoice_status, 'Rejected', 'Pending', 'Uploaded', 'Verified'),
+		ORDER BY FIELD(pe.rent_invoice_status, 'Invoice Rejected', 'Invoice Pending', 'Invoice Uploaded', 'Invoice Verified'),
 			pe.rent_year DESC, pe.creation DESC
 		""",
 		values,
@@ -283,15 +283,15 @@ def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invo
 		frappe.throw(_("Not a rent Payment Entry."))
 	if doc.docstatus != 0:
 		frappe.throw(_("Cannot modify invoices on a submitted Payment Entry."))
-	if doc.rent_invoice_status == "Verified":
+	if doc.rent_invoice_status == "Invoice Verified":
 		frappe.throw(_("Invoice is already verified."))
 
-	was_rejected = doc.rent_invoice_status == "Rejected"
+	was_rejected = doc.rent_invoice_status == "Invoice Rejected"
 	doc.rent_invoice_number = invoice_number
 	doc.rent_invoice_date = invoice_date
 	doc.rent_invoice_amount = flt(invoice_amount)
 	doc.rent_invoice_file = invoice_file
-	doc.rent_invoice_status = "Uploaded"
+	doc.rent_invoice_status = "Invoice Uploaded"
 	if was_rejected:
 		doc.rent_resubmitted_on = now_datetime()
 
@@ -327,10 +327,10 @@ def review_payment_invoice(payment_entry, action, remarks=None):
 	if action == "Verify":
 		if not doc.rent_invoice_file:
 			frappe.throw(_("Cannot verify without an uploaded invoice attachment."))
-		doc.rent_invoice_status = "Verified"
+		doc.rent_invoice_status = "Invoice Verified"
 		doc.rent_return_remarks = ""
 	else:
-		doc.rent_invoice_status = "Rejected"
+		doc.rent_invoice_status = "Invoice Rejected"
 		doc.rent_return_remarks = remarks.strip()
 
 	doc.flags.ignore_permissions = True
