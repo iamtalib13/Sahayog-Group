@@ -101,6 +101,7 @@ function _rent_invoice_status_badge(status) {
 		Uploaded: "blue",
 		Verified: "green",
 		Rejected: "red",
+		"Invoice Not Required": "gray",
 	};
 	const color = colors[status] || "gray";
 	return `<span class="indicator-pill ${color}">${frappe.utils.escape_html(status || "Pending")}</span>`;
@@ -130,7 +131,7 @@ function _setup_rent_invoice_actions(frm) {
 		return true;
 	};
 
-	if (can_upload && status !== "Verified") {
+	if (can_upload && ["Pending", "Rejected"].includes(status)) {
 		frm.add_custom_button(
 			status === "Rejected" ? __("Resubmit Invoice") : __("Upload Invoice"),
 			() => {

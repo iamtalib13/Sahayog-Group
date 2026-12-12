@@ -70,8 +70,9 @@ def execute():
 					"label": "Rent Invoice Status",
 					"fieldtype": "Select",
 					"read_only": 1,
-					"options": "Pending\nUploaded\nVerified\nRejected\nNot Required",
+					"options": "Pending\nUploaded\nVerified\nRejected\nInvoice Not Required",
 					"default": "Pending",
+					"description": "Invoice Not Required: Sahayog Savings landlord with GST not applicable - no invoice needed. Pending: invoice required but not uploaded yet. Uploaded: invoice uploaded, awaiting checker verification. Verified: checker verified - Payment Entry can be submitted. Rejected: checker rejected with remarks - resubmit the invoice.",
 				},
 				{
 					"fieldname": "rent_invoice_number",

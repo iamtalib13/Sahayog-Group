@@ -154,7 +154,7 @@ def _generate_for_compliance(compliance_name, month, year):
 			"rent_gst_amount": gst,
 			"rent_tds_amount": tds,
 			"rent_net_payable": net,
-			"rent_invoice_status": "Pending" if _requires_invoice(row) else "Not Required",
+			"rent_invoice_status": "Pending" if _requires_invoice(row) else "Invoice Not Required",
 		})
 		pe.setup_party_account_field()
 		pe.set_missing_values()
@@ -539,7 +539,7 @@ def organize_payment_entry_layout():
 	for fieldname in (
 		"rent_invoice_number", "rent_invoice_date", "rent_invoice_amount", "rent_invoice_file",
 	):
-		cf_updates[fieldname] = {"depends_on": 'eval:doc.rent_invoice_status != "Not Required"'}
+		cf_updates[fieldname] = {"depends_on": 'eval:doc.rent_invoice_status != "Invoice Not Required"'}
 	for fieldname, props in cf_updates.items():
 		if fieldname in custom_names:
 			frappe.db.set_value("Custom Field", custom_names[fieldname], props, update_modified=False)
