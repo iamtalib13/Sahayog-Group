@@ -84,11 +84,23 @@ class Compliance(Document):
                 _("Agreement Status is required when Is Doctor / Consultant is selected."),
                 title=_("Agreement Status"),
             )
-        if self.is_vehicle and not (self.vehicle_registration_no or "").strip():
-            frappe.throw(
-                _("Registration No. is required when Is Vehicle is selected."),
-                title=_("Vehicle Details"),
-            )
+        if self.is_vehicle:
+            if self.get("vehicle_tracker_type") in ("Driver", "Ambulance Driver"):
+                if not (self.get("driver_name") or "").strip():
+                    frappe.throw(
+                        _("Name of Driver is required when Driver is selected."),
+                        title=_("Driver Details"),
+                    )
+                if not (self.get("driver_license_no") or "").strip():
+                    frappe.throw(
+                        _("License No is required when Driver is selected."),
+                        title=_("Driver Details"),
+                    )
+            elif not (self.vehicle_registration_no or "").strip():
+                frappe.throw(
+                    _("Registration No. is required when Is Vehicle is selected."),
+                    title=_("Vehicle Details"),
+                )
 
     def calculate_period_duration(self):
         if self.start_date and self.end_date:
@@ -286,15 +298,34 @@ def create_request(compliance_doc, start_date, due_date, previous_record=None):
         req.indemnity_start_date = compliance_doc.indemnity_start_date
         req.indemnity_end_date = compliance_doc.indemnity_end_date
     if compliance_doc.get("is_vehicle"):
+        req.vehicle_tracker_type = compliance_doc.get("vehicle_tracker_type")
         req.vehicle_name = compliance_doc.vehicle_name
         req.vehicle_category = compliance_doc.vehicle_category
         req.vehicle_registration_no = compliance_doc.vehicle_registration_no
-        req.speed_limit_device_cert = compliance_doc.speed_limit_device_cert
         req.rc_validity = compliance_doc.rc_validity
+        req.rc_as_per_fitness = compliance_doc.get("rc_as_per_fitness")
+        req.rc_validity_to = compliance_doc.get("rc_validity_to")
+        req.fitness_certificate_from = compliance_doc.get("fitness_certificate_from")
+        req.fitness_certificate_to = compliance_doc.get("fitness_certificate_to")
         req.vehicle_insurance_validity = compliance_doc.vehicle_insurance_validity
+        req.vehicle_insurance_validity_to = compliance_doc.get("vehicle_insurance_validity_to")
         req.puc_validity = compliance_doc.puc_validity
+        req.puc_validity_to = compliance_doc.get("puc_validity_to")
         req.permit_validity = compliance_doc.permit_validity
+        req.permit_validity_to = compliance_doc.get("permit_validity_to")
         req.tax_receipt_validity = compliance_doc.tax_receipt_validity
+        req.tax_receipt_validity_to = compliance_doc.get("tax_receipt_validity_to")
+        req.installation_certificate_from = compliance_doc.get("installation_certificate_from")
+        req.installation_certificate_to = compliance_doc.get("installation_certificate_to")
+        req.remark = compliance_doc.get("remark")
+        req.driver_name = compliance_doc.get("driver_name")
+        req.driver_license_no = compliance_doc.get("driver_license_no")
+        req.driver_eligibility = compliance_doc.get("driver_eligibility")
+        req.dl_tr_validity_from = compliance_doc.get("dl_tr_validity_from")
+        req.dl_tr_validity_to = compliance_doc.get("dl_tr_validity_to")
+        req.dl_non_tr_validity_from = compliance_doc.get("dl_non_tr_validity_from")
+        req.dl_non_tr_validity_to = compliance_doc.get("dl_non_tr_validity_to")
+        req.driver_remark = compliance_doc.get("driver_remark")
     if compliance_doc.get("is_insurance"):
         req.insurance_policy_type = compliance_doc.insurance_policy_type
         req.insurer = compliance_doc.insurer
@@ -622,6 +653,7 @@ def get_rent_accounting_summary(compliance_name):
         return {}
 
     doc = frappe.get_doc("Compliance", compliance_name)
+    frappe.has_permission("Compliance", "read", doc, throw=True)
     if not doc.is_rent:
         return {}
 
@@ -676,6 +708,7 @@ def get_landlord_payment_history_html(compliance_name=None):
         return "<p class='text-muted' style='padding: 10px 0;'>Please save the Compliance first to view payment history.</p>"
 
     doc = frappe.get_doc("Compliance", compliance_name)
+    frappe.has_permission("Compliance", "read", doc, throw=True)
     if not doc.is_rent:
         return ""
 
@@ -695,7 +728,7 @@ def get_landlord_payment_history_html(compliance_name=None):
     if frappe.db.has_column("Payment Entry", "compliance"):
         pe_filters["compliance"] = doc.name
 
-    payments = frappe.get_list(
+    payments = frappe.get_all(
         "Payment Entry",
         filters=pe_filters,
         fields=[

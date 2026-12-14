@@ -1,7 +1,7 @@
 {
  "actions": [],
  "autoname": "AL-.#####",
- "creation": "2026-11-07 11:30:00.000000",
+ "creation": "2026-11-07 11:30:00",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -94,8 +94,8 @@
    "fieldname": "failure_reason",
    "fieldtype": "Small Text",
    "label": "Failure Reason",
-   "read_only": 1,
-   "mandatory_depends_on": "eval:doc.delivery_status=='Failed'"
+   "mandatory_depends_on": "eval:doc.delivery_status=='Failed'",
+   "read_only": 1
   },
   {
    "fieldname": "ack_section",
@@ -103,6 +103,7 @@
    "label": "Acknowledgement and Escalation"
   },
   {
+   "default": "0",
    "fieldname": "acknowledged",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -121,6 +122,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "default": "0",
    "description": "Ticked when this alert was escalated to the manager because it was not acknowledged in time",
    "fieldname": "escalated",
    "fieldtype": "Check",
@@ -144,12 +146,13 @@
  ],
  "in_create": 1,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-07 11:30:00.000000",
+ "modified": "2026-12-14 13:48:20.173919",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Alert Log",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -170,65 +173,6 @@
    "read": 1,
    "report": 1,
    "role": "Compliance Master"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Chairman"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Executive"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Viewer"
-  },
-  {
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Auditor"
-  },
-  {
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Coordinator"
-  },
-  {
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Operations Head"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Facility Head"
-  },
-  {
-   "read": 1,
-   "role": "Department Head"
-  },
-  {
-   "read": 1,
-   "role": "Compliance User"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Checker"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Project Head"
   }
  ],
  "row_format": "Dynamic",

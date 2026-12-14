@@ -16,7 +16,9 @@
   "place",
   "is_active",
   "section_break_readiness",
-  "readiness_html"
+  "readiness_html",
+  "cb_project_1",
+  "project_description"
  ],
  "fields": [
   {
@@ -96,12 +98,13 @@
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-10-24 10:59:11.273811",
+ "modified": "2026-12-14 13:47:15.397717",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Project",
- "naming_rule": "Expression",
+ "naming_rule": "Expression (old style)",
  "owner": "Administrator",
  "permissions": [
   {
@@ -127,50 +130,6 @@
    "role": "Compliance Master",
    "share": 1,
    "write": 1
-  },
-  {
-   "read": 1,
-   "role": "Compliance Project Head"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Chairman"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Executive"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Viewer"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Auditor"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Coordinator"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Operations Head"
-  },
-  {
-   "role": "Compliance Facility Head",
-   "select": 1
-  },
-  {
-   "role": "Department Head",
-   "select": 1
-  },
-  {
-   "role": "Compliance User",
-   "select": 1
-  },
-  {
-   "role": "Compliance Checker",
-   "select": 1
   }
  ],
  "quick_entry": 1,

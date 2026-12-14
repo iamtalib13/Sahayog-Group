@@ -130,7 +130,6 @@ def _get_compliance_rule_and_assignments(compliance_name):
             rule["vehicle_name"] = master.get("vehicle_name")
             rule["vehicle_category"] = master.get("vehicle_category")
             rule["vehicle_registration_no"] = master.get("vehicle_registration_no")
-            rule["speed_limit_device_cert"] = master.get("speed_limit_device_cert")
             rule["rc_validity"] = master.get("rc_validity")
             rule["vehicle_insurance_validity"] = master.get("vehicle_insurance_validity")
             rule["puc_validity"] = master.get("puc_validity")

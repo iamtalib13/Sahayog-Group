@@ -27,9 +27,20 @@ def _conditions(doctype, user):
     esc = frappe.db.escape(user)
     table = "`tab{0}`".format(doctype)
     parts = []
-    for role, fields in OWN_FIELDS.items():
-        if role in roles:
-            parts += ["{0}.{1} = {2}".format(table, f, esc) for f in fields]
+    if doctype == "Compliance":
+        # Compliance masters carry no responsible/reviewer columns; scope them
+        # through the Assignments child table instead.
+        scoped_roles = roles & set(OWN_FIELDS)
+        if scoped_roles:
+            role_list = ", ".join(frappe.db.escape(r) for r in scoped_roles)
+            parts.append(
+                "{0}.name in (select parent from `tabCompliance Assignment Item` "
+                "where user = {1} and role in ({2}))".format(table, esc, role_list)
+            )
+    else:
+        for role, fields in OWN_FIELDS.items():
+            if role in roles:
+                parts += ["{0}.{1} = {2}".format(table, f, esc) for f in fields]
     if "Compliance Project Head" in roles:
         parts.append("{0}.project in (select name from `tabCompliance Project` where project_head = {1})".format(table, esc))
     return "(" + " or ".join(parts) + ")" if parts else "1 = 0"
@@ -70,6 +81,16 @@ def has_permission(doc, ptype=None, user=None, debug=False):
     if _is_group(user) or ptype == "create" or doc.is_new():
         return True
     roles = set(frappe.get_roles(user))
+    if doc.doctype == "Compliance":
+        scoped_roles = roles & set(OWN_FIELDS)
+        if scoped_roles and any(
+            row.user == user and row.role in scoped_roles for row in (doc.get("assignments") or [])
+        ):
+            return True
+        if "Compliance Project Head" in roles and doc.get("project"):
+            if frappe.db.get_value("Compliance Project", doc.get("project"), "project_head") == user:
+                return True
+        return False
     for role, fields in OWN_FIELDS.items():
         if role in roles and any(doc.get(f) == user for f in fields):
             return True

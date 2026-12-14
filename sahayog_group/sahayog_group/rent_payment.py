@@ -203,8 +203,7 @@ def validate_rent_payment_on_submit(doc, method=None):
 	"""
 	if not doc.get("rent_month"):
 		return
-	# Invoice attached directly on the Payment Entry form (instead of the
-	# portal): advance Pending -> Uploaded so the portal/checker flow sees it.
+	# Invoice attached directly on the Payment Entry form: advance Pending -> Uploaded.
 	if doc.get("rent_invoice_file") and doc.get("rent_invoice_status") == "Invoice Pending":
 		doc.rent_invoice_status = "Invoice Uploaded"
 	if doc.docstatus != 1:
@@ -214,61 +213,6 @@ def validate_rent_payment_on_submit(doc, method=None):
 		frappe.throw(
 			_("Rent invoice must be uploaded and Verified before this Payment Entry can be submitted.")
 		)
-
-
-@frappe.whitelist()
-def get_admin_invoice_queue(status_filter=None, month=None, year=None):
-	"""Draft rent Payment Entries requiring a landlord invoice (Admin Invoice Portal)."""
-	_ensure_role(ADMIN_PORTAL_ROLES | REVIEWER_ROLES)
-
-	conditions = [
-		"pe.compliance IS NOT NULL AND pe.compliance != ''",
-		"pe.rent_month IS NOT NULL AND pe.rent_month != ''",
-		"pe.docstatus = 0",
-		"(pe.rent_payment_mode = 'External Bank - NEFT' OR pe.rent_gst_applicable = 1)",
-	]
-	values = {}
-	if status_filter and status_filter != "All":
-		conditions.append("pe.rent_invoice_status = %(status_filter)s")
-		values["status_filter"] = status_filter
-	if month:
-		conditions.append("pe.rent_month = %(month)s")
-		values["month"] = month
-	if year:
-		conditions.append("pe.rent_year = %(year)s")
-		values["year"] = int(year)
-
-	return frappe.db.sql(
-		f"""
-		SELECT
-			pe.name AS payment_entry,
-			pe.compliance,
-			pe.cost_center AS branch_name,
-			pe.rent_month,
-			pe.rent_year,
-			pe.party AS landlord_name,
-			pe.rent_payment_mode AS payment_mode,
-			pe.rent_gst_applicable AS gst_applicable,
-			pe.rent_gross_amount AS gross_rent,
-			pe.rent_gst_amount AS gst_amount,
-			pe.rent_tds_amount AS tds_amount,
-			pe.rent_net_payable AS net_payable,
-			pe.rent_invoice_number AS invoice_number,
-			pe.rent_invoice_date AS invoice_date,
-			pe.rent_invoice_amount AS invoice_amount,
-			pe.rent_invoice_file AS invoice_file,
-			pe.rent_invoice_status AS invoice_status,
-			pe.rent_return_remarks AS return_remarks,
-			pe.rent_resubmitted_on AS resubmitted_on,
-			pe.docstatus
-		FROM `tabPayment Entry` pe
-		WHERE {' AND '.join(conditions)}
-		ORDER BY FIELD(pe.rent_invoice_status, 'Invoice Rejected', 'Invoice Pending', 'Invoice Uploaded', 'Invoice Verified'),
-			pe.rent_year DESC, pe.creation DESC
-		""",
-		values,
-		as_dict=True,
-	)
 
 
 @frappe.whitelist()

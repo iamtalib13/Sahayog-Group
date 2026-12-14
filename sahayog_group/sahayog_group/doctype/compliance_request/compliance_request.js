@@ -113,6 +113,16 @@ frappe.ui.form.on("Compliance Request", {
 
 		const is_admin = frappe.user_roles.includes("Compliance Master") || frappe.user_roles.includes("System Manager");
 		if ((is_manager || is_admin || d.unit_head === user) && s === "Exception Requested") {
+			const rev_date = d.revised_target_date ? frappe.datetime.str_to_user(d.revised_target_date) : "-";
+			const exc_reason = frappe.utils.escape_html(d.exception_reason || "-");
+			frm.set_intro(
+				__("<b>Exception Requested</b> by {0} — <b>Revised Date:</b> {1} | <b>Reason:</b> {2}. Please use <b>Approve Exception</b> or <b>Reject Exception</b>.", [
+					frappe.utils.escape_html(d.responsible_person || "-"),
+					rev_date,
+					exc_reason,
+				]),
+				"orange"
+			);
 			add("Approve Exception", () => frappe.confirm(__("Are you sure you want to approve this exception and extend the deadline?"), () => call("run_action", { action: "Approve Exception" })), true);
 			asking("Reject Exception", [{ fieldname: "reason", fieldtype: "Small Text", label: __("Rejection Reason"), reqd: 1 }]);
 		}

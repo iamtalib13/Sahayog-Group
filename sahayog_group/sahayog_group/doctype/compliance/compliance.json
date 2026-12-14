@@ -92,17 +92,41 @@
   "indemnity_start_date",
   "indemnity_end_date",
   "vehicle_details_tab",
+  "vehicle_tracker_type",
   "vehicle_info_section",
   "vehicle_name",
   "vehicle_category",
   "vehicle_registration_no",
-  "speed_limit_device_cert",
   "cb_vehicle_1",
+  "rc_as_per_fitness",
+  "remark",
+  "vehicle_validity_section",
   "rc_validity",
+  "fitness_certificate_from",
   "vehicle_insurance_validity",
   "puc_validity",
   "permit_validity",
   "tax_receipt_validity",
+  "installation_certificate_from",
+  "cb_vehicle_validity",
+  "rc_validity_to",
+  "fitness_certificate_to",
+  "vehicle_insurance_validity_to",
+  "puc_validity_to",
+  "permit_validity_to",
+  "tax_receipt_validity_to",
+  "installation_certificate_to",
+  "driver_info_section",
+  "driver_name",
+  "driver_license_no",
+  "driver_eligibility",
+  "cb_driver_1",
+  "dl_tr_validity_from",
+  "dl_tr_validity_to",
+  "dl_non_tr_validity_from",
+  "dl_non_tr_validity_to",
+  "section_break_sfau",
+  "driver_remark",
   "insurance_details_tab",
   "insurance_info_section",
   "insurance_policy_type",
@@ -277,43 +301,43 @@
    "mandatory_depends_on": "eval:doc.is_project_based == 1",
    "options": "Compliance Project"
   },
-   {
-    "default": "0",
-    "description": "Check if this compliance is for a branch property rent or lease agreement.",
-    "fieldname": "is_rent",
-    "fieldtype": "Check",
-    "hidden": 1,
-    "label": "Is Rent & Lease"
-   },
-   {
-    "default": "0",
-    "description": "Check if this compliance is for a Doctor / Consultant agreement or registration.",
-    "fieldname": "is_doctor",
-    "fieldtype": "Check",
-    "hidden": 1,
-    "label": "Is Doctor / Consultant"
-   },
-   {
-    "default": "0",
-    "description": "Check if this compliance is for a Hospital Vehicle (RC, PUC, Permit, Insurance).",
-    "fieldname": "is_vehicle",
-    "fieldtype": "Check",
-    "hidden": 1,
-    "label": "Is Vehicle"
-   },
-   {
-    "fieldname": "column_break_insurance",
-    "fieldtype": "Column Break",
-    "hidden": 1
-   },
-   {
-    "default": "0",
-    "description": "Check if this compliance is an Insurance Policy (hospital, property, medical, vehicle, etc.).",
-    "fieldname": "is_insurance",
-    "fieldtype": "Check",
-    "hidden": 1,
-    "label": "Is Insurance"
-   },
+  {
+   "default": "0",
+   "description": "Check if this compliance is for a branch property rent or lease agreement.",
+   "fieldname": "is_rent",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Rent & Lease"
+  },
+  {
+   "default": "0",
+   "description": "Check if this compliance is for a Doctor / Consultant agreement or registration.",
+   "fieldname": "is_doctor",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Doctor / Consultant"
+  },
+  {
+   "default": "0",
+   "description": "Check if this compliance is for a Hospital Vehicle (RC, PUC, Permit, Insurance).",
+   "fieldname": "is_vehicle",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Vehicle"
+  },
+  {
+   "fieldname": "column_break_insurance",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "default": "0",
+   "description": "Check if this compliance is an Insurance Policy (hospital, property, medical, vehicle, etc.).",
+   "fieldname": "is_insurance",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Insurance"
+  },
   {
    "fieldname": "description_section",
    "fieldtype": "Section Break",
@@ -652,6 +676,14 @@
    "label": "Vehicle Details"
   },
   {
+   "fieldname": "vehicle_tracker_type",
+   "fieldtype": "Select",
+   "label": "Tracker Type",
+   "mandatory_depends_on": "eval:doc.is_vehicle==1",
+   "options": "\nVehicle\nOutsourced Vehicle\nDriver\nAmbulance Driver"
+  },
+  {
+   "depends_on": "eval:doc.is_vehicle==1 && (!doc.vehicle_tracker_type || doc.vehicle_tracker_type=='Vehicle' || doc.vehicle_tracker_type=='Outsourced Vehicle')",
    "fieldname": "vehicle_info_section",
    "fieldtype": "Section Break",
    "label": "Vehicle Registration & Statutory Validity"
@@ -670,41 +702,160 @@
    "fieldname": "vehicle_registration_no",
    "fieldtype": "Data",
    "label": "Registration No.",
-   "mandatory_depends_on": "eval:doc.is_vehicle==1"
-  },
-  {
-   "fieldname": "speed_limit_device_cert",
-   "fieldtype": "Data",
-   "label": "Speed Limit Device Certificate"
+   "mandatory_depends_on": "eval:doc.is_vehicle==1 && (!doc.vehicle_tracker_type || doc.vehicle_tracker_type=='Vehicle' || doc.vehicle_tracker_type=='Outsourced Vehicle')"
   },
   {
    "fieldname": "cb_vehicle_1",
    "fieldtype": "Column Break"
   },
   {
+   "default": "0",
+   "fieldname": "rc_as_per_fitness",
+   "fieldtype": "Check",
+   "label": "RC Validity As per Fitness"
+  },
+  {
+   "fieldname": "remark",
+   "fieldtype": "Small Text",
+   "label": "Remark"
+  },
+  {
+   "depends_on": "eval:doc.is_vehicle==1 && (!doc.vehicle_tracker_type || doc.vehicle_tracker_type=='Vehicle' || doc.vehicle_tracker_type=='Outsourced Vehicle')",
+   "fieldname": "vehicle_validity_section",
+   "fieldtype": "Section Break",
+   "label": "Statutory Validity Dates"
+  },
+  {
    "fieldname": "rc_validity",
    "fieldtype": "Date",
-   "label": "RC Validity"
+   "label": "RC Validity from"
+  },
+  {
+   "fieldname": "fitness_certificate_from",
+   "fieldtype": "Date",
+   "label": "Fitness Certificate from"
   },
   {
    "fieldname": "vehicle_insurance_validity",
    "fieldtype": "Date",
-   "label": "Insurance Validity"
+   "label": "Insurance Validity from"
   },
   {
    "fieldname": "puc_validity",
    "fieldtype": "Date",
-   "label": "PUC Validity"
+   "label": "PUC Validity from"
   },
   {
    "fieldname": "permit_validity",
    "fieldtype": "Date",
-   "label": "Permit Validity"
+   "label": "Permit Validity from"
   },
   {
    "fieldname": "tax_receipt_validity",
    "fieldtype": "Date",
-   "label": "Tax Receipt Validity"
+   "label": "Tax Receipt Validity from"
+  },
+  {
+   "fieldname": "installation_certificate_from",
+   "fieldtype": "Date",
+   "label": "Installation Certificate of Speed Limit Device from"
+  },
+  {
+   "fieldname": "cb_vehicle_validity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:!doc.rc_as_per_fitness",
+   "fieldname": "rc_validity_to",
+   "fieldtype": "Date",
+   "label": "RC Validity upto"
+  },
+  {
+   "fieldname": "fitness_certificate_to",
+   "fieldtype": "Date",
+   "label": "Fitness Certificate upto"
+  },
+  {
+   "fieldname": "vehicle_insurance_validity_to",
+   "fieldtype": "Date",
+   "label": "Insurance Validity upto"
+  },
+  {
+   "fieldname": "puc_validity_to",
+   "fieldtype": "Date",
+   "label": "PUC Validity upto"
+  },
+  {
+   "fieldname": "permit_validity_to",
+   "fieldtype": "Date",
+   "label": "Permit Validity upto"
+  },
+  {
+   "fieldname": "tax_receipt_validity_to",
+   "fieldtype": "Date",
+   "label": "Tax Receipt Validity upto"
+  },
+  {
+   "fieldname": "installation_certificate_to",
+   "fieldtype": "Date",
+   "label": "Installation Certificate of Speed Limit Device upto"
+  },
+  {
+   "depends_on": "eval:doc.is_vehicle==1 && (doc.vehicle_tracker_type=='Driver' || doc.vehicle_tracker_type=='Ambulance Driver')",
+   "fieldname": "driver_info_section",
+   "fieldtype": "Section Break",
+   "label": "Driver & License Details"
+  },
+  {
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "label": "Name of Driver",
+   "mandatory_depends_on": "eval:doc.is_vehicle==1 && (doc.vehicle_tracker_type=='Driver' || doc.vehicle_tracker_type=='Ambulance Driver')"
+  },
+  {
+   "fieldname": "driver_license_no",
+   "fieldtype": "Data",
+   "label": "License No",
+   "mandatory_depends_on": "eval:doc.is_vehicle==1 && (doc.vehicle_tracker_type=='Driver' || doc.vehicle_tracker_type=='Ambulance Driver')"
+  },
+  {
+   "fieldname": "driver_eligibility",
+   "fieldtype": "Select",
+   "label": "Eligibility to Drive",
+   "options": "\nTransport Vehicle\nNon Transport Vehicle\nTransport Vehicle & Non Transport Vehicle"
+  },
+  {
+   "fieldname": "cb_driver_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.driver_eligibility=='Transport Vehicle' || doc.driver_eligibility=='Transport Vehicle & Non Transport Vehicle'",
+   "fieldname": "dl_tr_validity_from",
+   "fieldtype": "Date",
+   "label": "DL (TR) Validity from"
+  },
+  {
+   "depends_on": "eval:doc.driver_eligibility=='Transport Vehicle' || doc.driver_eligibility=='Transport Vehicle & Non Transport Vehicle'",
+   "fieldname": "dl_tr_validity_to",
+   "fieldtype": "Date",
+   "label": "DL (TR) Validity upto"
+  },
+  {
+   "depends_on": "eval:doc.driver_eligibility=='Non Transport Vehicle' || doc.driver_eligibility=='Transport Vehicle & Non Transport Vehicle'",
+   "fieldname": "dl_non_tr_validity_from",
+   "fieldtype": "Date",
+   "label": "DL (Non TR) Validity from"
+  },
+  {
+   "depends_on": "eval:doc.driver_eligibility=='Non Transport Vehicle' || doc.driver_eligibility=='Transport Vehicle & Non Transport Vehicle'",
+   "fieldname": "dl_non_tr_validity_to",
+   "fieldtype": "Date",
+   "label": "DL (Non TR) Validity upto"
+  },
+  {
+   "fieldname": "driver_remark",
+   "fieldtype": "Small Text",
+   "label": "Driver Remark"
   },
   {
    "depends_on": "eval:doc.is_insurance==1",
@@ -817,8 +968,8 @@
   },
   {
    "default": "30",
-   "description": "Lead time in days before due date when the compliance request should auto-trigger.",
    "depends_on": "eval:!doc.is_rent",
+   "description": "Lead time in days before due date when the compliance request should auto-trigger.",
    "fieldname": "days_to_start_in_advance",
    "fieldtype": "Int",
    "label": "Days to Start in Advance"
@@ -849,12 +1000,12 @@
    "fieldtype": "Check",
    "label": "Is Critical (Enforce Maker-Checker)"
   },
-   {
-    "depends_on": "eval:!doc.is_rent",
-    "fieldname": "assignment_tab",
-    "fieldtype": "Tab Break",
-    "label": "Assignment"
-   },
+  {
+   "depends_on": "eval:!doc.is_rent",
+   "fieldname": "assignment_tab",
+   "fieldtype": "Tab Break",
+   "label": "Assignment"
+  },
   {
    "fieldname": "assignments_section",
    "fieldtype": "Section Break",
@@ -992,18 +1143,22 @@
    "fieldtype": "HTML",
    "label": "Rent Accounting Overview"
   },
-   {
-    "fieldname": "column_break_gqdj",
-    "fieldtype": "Column Break",
-    "hidden": 1
-   },
-   {
-    "fieldname": "column_break_kxly",
-    "fieldtype": "Column Break",
-    "hidden": 1
-   },
+  {
+   "fieldname": "column_break_gqdj",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "fieldname": "column_break_kxly",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
   {
    "fieldname": "section_break_rzds",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "section_break_sfau",
    "fieldtype": "Section Break"
   }
  ],
@@ -1011,7 +1166,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-11 12:25:05.224396",
+ "modified": "2026-12-14 15:46:54.817680",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance",
@@ -1027,6 +1182,30 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Compliance Master",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Compliance Viewer",
    "share": 1,
    "write": 1
   }

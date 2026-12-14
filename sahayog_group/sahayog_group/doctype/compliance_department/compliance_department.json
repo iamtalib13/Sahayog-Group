@@ -44,8 +44,9 @@
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-10-24 11:00:09.216499",
+ "modified": "2026-12-14 13:46:50.926106",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Department",
@@ -75,50 +76,6 @@
    "role": "Compliance Master",
    "share": 1,
    "write": 1
-  },
-  {
-   "read": 1,
-   "role": "Compliance Chairman"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Executive"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Viewer"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Auditor"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Coordinator"
-  },
-  {
-   "read": 1,
-   "role": "Compliance Operations Head"
-  },
-  {
-   "role": "Compliance Facility Head",
-   "select": 1
-  },
-  {
-   "role": "Department Head",
-   "select": 1
-  },
-  {
-   "role": "Compliance User",
-   "select": 1
-  },
-  {
-   "role": "Compliance Checker",
-   "select": 1
-  },
-  {
-   "role": "Compliance Project Head",
-   "select": 1
   }
  ],
  "quick_entry": 1,

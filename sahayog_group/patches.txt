@@ -41,3 +41,4 @@ sahayog_group.patches.rename_rent_invoice_not_required_status
 sahayog_group.patches.rename_rent_invoice_statuses
 sahayog_group.patches.set_payment_entry_status_indicators
 sahayog_group.patches.ensure_rent_mode_of_payment
+sahayog_group.patches.set_employee_create_user_default

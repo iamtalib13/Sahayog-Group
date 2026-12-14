@@ -53,3 +53,11 @@ class IntegrationTestCompliance(IntegrationTestCase):
 	def test_vehicle_requires_registration(self):
 		doc = self._new_doc(compliance_name="Test", is_vehicle=1)
 		self.assertRaises(frappe.ValidationError, doc.validate_type_details)
+
+	def test_driver_requires_name_and_license(self):
+		doc = self._new_doc(compliance_name="Test", is_vehicle=1, vehicle_tracker_type="Driver")
+		self.assertRaises(frappe.ValidationError, doc.validate_type_details)
+		doc.driver_name = "Mr. Santosh Dahare"
+		self.assertRaises(frappe.ValidationError, doc.validate_type_details)
+		doc.driver_license_no = "MH 35 20070002846"
+		doc.validate_type_details()

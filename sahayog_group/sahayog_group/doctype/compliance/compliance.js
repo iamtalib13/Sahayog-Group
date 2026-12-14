@@ -95,6 +95,24 @@ frappe.ui.form.on("Compliance", {
 	is_vehicle(frm) {
 		if (frm._syncing_type) return;
 		handle_type_checkbox(frm, "is_vehicle", "Vehicle", "Licence");
+		if (frm.doc.is_vehicle && !frm.doc.vehicle_tracker_type) {
+			frappe.prompt(
+				[
+					{
+						fieldname: "vehicle_tracker_type",
+						fieldtype: "Select",
+						label: __("Select Tracker Type"),
+						options: ["Vehicle", "Outsourced Vehicle", "Driver", "Ambulance Driver"],
+						reqd: 1,
+					},
+				],
+				(values) => {
+					frm.set_value("vehicle_tracker_type", values.vehicle_tracker_type);
+				},
+				__("Vehicle / Driver Tracker"),
+				__("Continue")
+			);
+		}
 	},
 
 	is_insurance(frm) {

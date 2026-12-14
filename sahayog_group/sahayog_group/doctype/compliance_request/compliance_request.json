@@ -38,16 +38,40 @@
   "indemnity_start_date",
   "indemnity_end_date",
   "vehicle_details_section",
+  "vehicle_tracker_type",
   "vehicle_name",
   "vehicle_category",
   "vehicle_registration_no",
   "cb_vehicle_1",
+  "rc_as_per_fitness",
   "speed_limit_device_cert",
+  "remark",
+  "vehicle_validity_section",
   "rc_validity",
+  "fitness_certificate_from",
   "vehicle_insurance_validity",
   "puc_validity",
   "permit_validity",
   "tax_receipt_validity",
+  "installation_certificate_from",
+  "cb_vehicle_validity",
+  "rc_validity_to",
+  "fitness_certificate_to",
+  "vehicle_insurance_validity_to",
+  "puc_validity_to",
+  "permit_validity_to",
+  "tax_receipt_validity_to",
+  "installation_certificate_to",
+  "driver_details_section",
+  "driver_name",
+  "driver_license_no",
+  "driver_eligibility",
+  "driver_remark",
+  "cb_driver_1",
+  "dl_tr_validity_from",
+  "dl_tr_validity_to",
+  "dl_non_tr_validity_from",
+  "dl_non_tr_validity_to",
   "insurance_details_section",
   "insurance_policy_type",
   "insurer",
@@ -87,17 +111,20 @@
   "status_tab",
   "status_section",
   "status",
-  "status_reason",
   "application_reference_no",
+  "status_reason",
   "cb_status_1",
-  "next_action",
-  "blocker",
-  "cb_status_2",
-  "reason_for_delay",
   "is_external_delay",
+  "reason_for_delay",
   "risk_consequence",
+  "blocker_section",
+  "blocker",
+  "cb_blocker_1",
+  "next_action",
+  "exception_section",
   "exception_reason",
   "revised_target_date",
+  "cb_exception_1",
   "exception_attachment",
   "exception_approved_by",
   "evidence_tab",
@@ -107,9 +134,8 @@
   "closure_section",
   "completion_requested_on",
   "reviewer_decision",
-  "cb_closure_1",
   "rejection_reason",
-  "cb_closure_2",
+  "cb_closure_1",
   "closed_on",
   "closed_by"
  ],
@@ -173,6 +199,7 @@
    "permlevel": 2
   },
   {
+   "depends_on": "eval:doc.doctor_name || doc.doctor_designation || doc.medical_council_reg_no || doc.indemnity_status",
    "fieldname": "doctor_details_section",
    "fieldtype": "Section Break",
    "label": "Doctor Details"
@@ -410,6 +437,26 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:doc.status==\"Blocked / At Risk\" || doc.blocker || doc.next_action",
+   "fieldname": "blocker_section",
+   "fieldtype": "Section Break",
+   "label": "Blocker & Mitigation"
+  },
+  {
+   "fieldname": "cb_blocker_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_reason || doc.revised_target_date",
+   "fieldname": "exception_section",
+   "fieldtype": "Section Break",
+   "label": "Exception Request"
+  },
+  {
+   "fieldname": "cb_exception_1",
+   "fieldtype": "Column Break"
+  },
+  {
    "description": "What needs to be done next",
    "fieldname": "next_action",
    "fieldtype": "Small Text",
@@ -420,10 +467,6 @@
    "fieldname": "blocker",
    "fieldtype": "Small Text",
    "label": "Blocker"
-  },
-  {
-   "fieldname": "cb_status_2",
-   "fieldtype": "Column Break"
   },
   {
    "description": "Why this work is delayed, if it is",
@@ -456,7 +499,8 @@
    "fieldtype": "Select",
    "label": "Reviewer Decision",
    "options": "\nApproved\nRejected",
-   "permlevel": 2
+   "permlevel": 2,
+   "read_only": 1
   },
   {
    "fieldname": "cb_closure_1",
@@ -469,10 +513,6 @@
    "fieldtype": "Small Text",
    "label": "Rejection Reason",
    "mandatory_depends_on": "eval:doc.reviewer_decision==\"Rejected\""
-  },
-  {
-   "fieldname": "cb_closure_2",
-   "fieldtype": "Column Break"
   },
   {
    "description": "Date and time when the record was closed",
@@ -580,6 +620,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:doc.applicability_reviewer || doc.applicability_review_date",
    "fieldname": "applicability_section",
    "fieldtype": "Section Break",
    "label": "Applicability"
@@ -628,10 +669,12 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.doctor_name || doc.doctor_designation || doc.medical_council_reg_no || doc.indemnity_status",
    "fieldname": "section_break_qyel",
    "fieldtype": "Section Break"
   },
   {
+   "depends_on": "eval:doc.doctor_name || doc.doctor_designation || doc.medical_council_reg_no || doc.indemnity_status",
    "fieldname": "section_break_xncy",
    "fieldtype": "Section Break"
   },
@@ -640,9 +683,16 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:doc.vehicle_name || doc.vehicle_registration_no || (doc.vehicle_tracker_type && doc.vehicle_tracker_type!='Driver' && doc.vehicle_tracker_type!='Ambulance Driver')",
    "fieldname": "vehicle_details_section",
    "fieldtype": "Section Break",
    "label": "Vehicle Details"
+  },
+  {
+   "fieldname": "vehicle_tracker_type",
+   "fieldtype": "Data",
+   "label": "Tracker Type",
+   "read_only": 1
   },
   {
    "fieldname": "vehicle_name",
@@ -679,9 +729,51 @@
    "read_only": 1
   },
   {
+   "default": "0",
+   "fieldname": "rc_as_per_fitness",
+   "fieldtype": "Check",
+   "label": "RC Validity As per Fitness",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:!doc.rc_as_per_fitness",
+   "fieldname": "rc_validity_to",
+   "fieldtype": "Date",
+   "label": "RC Validity upto",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.vehicle_name || doc.vehicle_registration_no || (doc.vehicle_tracker_type && doc.vehicle_tracker_type!='Driver' && doc.vehicle_tracker_type!='Ambulance Driver')",
+   "fieldname": "vehicle_validity_section",
+   "fieldtype": "Section Break",
+   "label": "Statutory Validity Dates"
+  },
+  {
+   "fieldname": "cb_vehicle_validity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fitness_certificate_from",
+   "fieldtype": "Date",
+   "label": "Fitness Certificate from",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fitness_certificate_to",
+   "fieldtype": "Date",
+   "label": "Fitness Certificate upto",
+   "read_only": 1
+  },
+  {
    "fieldname": "vehicle_insurance_validity",
    "fieldtype": "Date",
    "label": "Insurance Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vehicle_insurance_validity_to",
+   "fieldtype": "Date",
+   "label": "Insurance Validity upto",
    "read_only": 1
   },
   {
@@ -691,9 +783,21 @@
    "read_only": 1
   },
   {
+   "fieldname": "puc_validity_to",
+   "fieldtype": "Date",
+   "label": "PUC Validity upto",
+   "read_only": 1
+  },
+  {
    "fieldname": "permit_validity",
    "fieldtype": "Date",
    "label": "Permit Validity",
+   "read_only": 1
+  },
+  {
+   "fieldname": "permit_validity_to",
+   "fieldtype": "Date",
+   "label": "Permit Validity upto",
    "read_only": 1
   },
   {
@@ -703,6 +807,89 @@
    "read_only": 1
   },
   {
+   "fieldname": "tax_receipt_validity_to",
+   "fieldtype": "Date",
+   "label": "Tax Receipt Validity upto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "installation_certificate_from",
+   "fieldtype": "Date",
+   "label": "Installation Certificate of Speed Limit Device from",
+   "read_only": 1
+  },
+  {
+   "fieldname": "installation_certificate_to",
+   "fieldtype": "Date",
+   "label": "Installation Certificate of Speed Limit Device upto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remark",
+   "fieldtype": "Small Text",
+   "label": "Remark",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.driver_name || doc.driver_license_no || doc.vehicle_tracker_type=='Driver' || doc.vehicle_tracker_type=='Ambulance Driver'",
+   "fieldname": "driver_details_section",
+   "fieldtype": "Section Break",
+   "label": "Driver & License Details"
+  },
+  {
+   "fieldname": "cb_driver_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "driver_name",
+   "fieldtype": "Data",
+   "label": "Name of Driver",
+   "read_only": 1
+  },
+  {
+   "fieldname": "driver_license_no",
+   "fieldtype": "Data",
+   "label": "License No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "driver_eligibility",
+   "fieldtype": "Data",
+   "label": "Eligibility to Drive",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dl_tr_validity_from",
+   "fieldtype": "Date",
+   "label": "DL (TR) Validity from",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dl_tr_validity_to",
+   "fieldtype": "Date",
+   "label": "DL (TR) Validity upto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dl_non_tr_validity_from",
+   "fieldtype": "Date",
+   "label": "DL (Non TR) Validity from",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dl_non_tr_validity_to",
+   "fieldtype": "Date",
+   "label": "DL (Non TR) Validity upto",
+   "read_only": 1
+  },
+  {
+   "fieldname": "driver_remark",
+   "fieldtype": "Small Text",
+   "label": "Driver Remark",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.insurance_policy_type || doc.insurer || doc.insurance_policy_no",
    "fieldname": "insurance_details_section",
    "fieldtype": "Section Break",
    "label": "Insurance Details"
@@ -877,13 +1064,6 @@
    "role": "Compliance Executive"
   },
   {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Viewer"
-  },
-  {
    "print": 1,
    "read": 1,
    "report": 1,
@@ -928,11 +1108,6 @@
    "permlevel": 1,
    "read": 1,
    "role": "Compliance Executive"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Viewer"
   },
   {
    "permlevel": 1,
@@ -998,11 +1173,6 @@
    "permlevel": 2,
    "read": 1,
    "role": "Compliance Executive"
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Compliance Viewer"
   },
   {
    "permlevel": 2,
