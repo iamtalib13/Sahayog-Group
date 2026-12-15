@@ -230,7 +230,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Department",
-   "mandatory_depends_on": "eval:!doc.is_rent",
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_vehicle && !doc.is_insurance",
    "options": "Compliance Department"
   },
   {
@@ -586,7 +586,7 @@
   {
    "fieldname": "speciality_department",
    "fieldtype": "Data",
-   "label": "Speciality / Department"
+   "label": "Speciality/Department"
   },
   {
    "fieldname": "association_type",

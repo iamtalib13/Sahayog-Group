@@ -233,7 +233,7 @@
   {
    "fieldname": "speciality_department",
    "fieldtype": "Data",
-   "label": "Speciality / Department",
+   "label": "Speciality/Department",
    "read_only": 1
   },
   {
