@@ -72,8 +72,13 @@ frappe.listview_settings["Compliance"] = {
 			show_pending_requests_dialog(doc.name, title);
 		},
 	},
+	onload(listview) {
+		setup_pending_button_first_column(listview);
+	},
+	// Older framework versions called post_render; v16 list view does not,
+	// so onload + MutationObserver (below) is what actually runs there.
 	post_render(listview) {
-		reposition_action_buttons(listview);
+		setup_pending_button_first_column(listview);
 	},
 };
 
@@ -318,51 +323,97 @@ function show_add_compliance_dialog() {
 	});
 }
 
-function reposition_action_buttons(listview) {
-	// Move native action button column from end to immediately after checkbox (first position)
+function setup_pending_button_first_column(listview) {
+	// Frappe v16 list view has no post_render hook, and rows are re-rendered
+	// on every refresh/filter/scroll — so watch the result container and
+	// re-place the Pending button as the first column whenever rows appear.
+	if (!listview || listview._pending_button_setup_done) return;
+	listview._pending_button_setup_done = true;
+
+	const place = () => place_pending_button_first(listview);
+	place();
+
+	const target = listview.$result && listview.$result.get(0);
+	if (!target || typeof MutationObserver === "undefined") return;
+	const observer = new MutationObserver(() => {
+		if (!document.contains(target)) {
+			observer.disconnect();
+			return;
+		}
+		place();
+	});
+	observer.observe(target, { childList: true, subtree: true });
+}
+
+function place_pending_button_first(listview) {
+	if (!listview.$result) return;
+
+	// Rows: prepend the Pending button column as the first column.
 	listview.$result.find(".list-row-container").each(function () {
 		const $row = $(this);
 		const $btnCol = $row.find(".btn-action").closest(".list-row-col");
-		const $checkbox = $row.find(".list-row-checkbox");
-		if ($btnCol.length && $checkbox.length && !$btnCol.hasClass("repositioned-first")) {
-			$btnCol.addClass("repositioned-first").css({ "margin-right": "12px", "min-width": "95px" });
-			$btnCol.insertAfter($checkbox);
+		const $left = $row.find(".level-left").first();
+		if ($btnCol.length && $left.length) {
+			$btnCol.css({ "margin-right": "12px", "min-width": "95px" });
+			if ($left.children().first().get(0) !== $btnCol.get(0)) {
+				$left.prepend($btnCol);
+			}
 		}
 	});
 
-	// Move header column placeholder
-	const $headerLeft = listview.$result.find(".list-row-head .level-left");
-	if ($headerLeft.length && !$headerLeft.find(".head-action-first").length) {
-		const $headCheckbox = $headerLeft.find(".list-check-all");
-		const $headCol = $(`
-			<div class="list-row-col head-action-first" style="min-width: 95px; max-width: 110px; margin-right: 12px; font-weight: 600; font-size: 12px;">
-				${__("Requests")}
-			</div>
-		`);
-		if ($headCheckbox.length) {
-			$headCol.insertAfter($headCheckbox);
-		} else {
-			$headerLeft.prepend($headCol);
+	// Header: "Requests" as the first header column, and drop the empty
+	// trailing header column the framework adds for the button at the end.
+	const $headLeft = listview.$result.find(".list-row-head .level-left").first();
+	if ($headLeft.length) {
+		let $headCol = $headLeft.find(".head-action-first");
+		if (!$headCol.length) {
+			$headCol = $(`
+				<div class="list-row-col head-action-first" style="min-width: 95px; max-width: 110px; margin-right: 12px; font-weight: 600; font-size: 12px;">
+					${__("Requests")}
+				</div>
+			`);
+		}
+		$headLeft
+			.children(".list-row-col:not([data-fieldname])")
+			.filter(function () {
+				return !$(this).text().trim() && !$(this).hasClass("head-action-first");
+			})
+			.last()
+			.remove();
+		if ($headLeft.children().first().get(0) !== $headCol.get(0)) {
+			$headLeft.prepend($headCol);
 		}
 	}
 
-	// Update counts dynamically
-	const names = (listview.data || []).map((d) => d.name);
+	// Update counts dynamically (cached per set of visible rows)
+	const names = (listview.data || []).map((d) => d.name).filter(Boolean);
 	if (!names.length) return;
 
+	const apply_counts = (summary) => {
+		listview.$result.find(".btn-action[data-name]").each(function () {
+			const $btn = $(this);
+			const name = $btn.attr("data-name");
+			const count = summary[name] ? summary[name].length : 0;
+			const color = count > 0 ? "orange" : "gray";
+			const text = count > 0 ? `${count} Pending` : `0 Pending`;
+			if ($btn.text().trim() !== text) {
+				$btn.html(`<span class="indicator-pill ${color}" style="margin-right: 4px;"></span>${text}`);
+			}
+		});
+	};
+
+	const key = names.slice().sort().join(",");
+	if (listview._pending_counts_key === key && listview._pending_counts_cache) {
+		apply_counts(listview._pending_counts_cache);
+		return;
+	}
 	frappe.call({
 		method: "sahayog_group.sahayog_group.doctype.compliance.compliance.get_pending_requests_summary",
 		args: { compliance_names: names },
 		callback(r) {
-			const summary = r.message || {};
-			listview.$result.find(".btn-action[data-name]").each(function () {
-				const $btn = $(this);
-				const name = $btn.attr("data-name");
-				const count = summary[name] ? summary[name].length : 0;
-				const color = count > 0 ? "orange" : "gray";
-				const text = count > 0 ? `${count} Pending` : `0 Pending`;
-				$btn.html(`<span class="indicator-pill ${color}" style="margin-right: 4px;"></span>${text}`);
-			});
+			listview._pending_counts_key = key;
+			listview._pending_counts_cache = r.message || {};
+			apply_counts(listview._pending_counts_cache);
 		},
 	});
 }
