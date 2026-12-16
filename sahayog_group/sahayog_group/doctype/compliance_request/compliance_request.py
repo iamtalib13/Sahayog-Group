@@ -264,20 +264,32 @@ class ComplianceRequest(Document):
 
     # ---------- evidence rows ----------
     def populate_evidence_rows(self):
-        if not self.is_new() or self.evidence_items or not self.compliance:
+        """Append any Compliance Evidence Rules missing from this request.
+
+        Runs for new requests (initial populate) and for existing requests
+        too, so evidence types added to the Compliance later also appear
+        here. Existing rows (and their files) are never touched; rows are
+        only appended for evidence types not already present. Requests in
+        review/closure are left alone so a review in progress cannot gain
+        new mandatory rows mid-way.
+        """
+        if not self.compliance or self.status in (SUBMITTED, COMPLETED, "Superseded / Inactive"):
             return
         if not frappe.db.exists(COMPLIANCE_DOCTYPE, self.compliance):
             return
         master = frappe.get_doc(COMPLIANCE_DOCTYPE, self.compliance)
+        existing = {row.evidence_type for row in self.evidence_items}
         for rule in master.evidence_rules:
-            self.append(
-                "evidence_items",
-                {
-                    "evidence_type": rule.evidence_type,
-                    "is_mandatory": rule.is_mandatory,
-                    "is_payment_proof": rule.is_payment_proof,
-                },
-            )
+            if rule.evidence_type and rule.evidence_type not in existing:
+                self.append(
+                    "evidence_items",
+                    {
+                        "evidence_type": rule.evidence_type,
+                        "is_mandatory": rule.is_mandatory,
+                        "is_payment_proof": rule.is_payment_proof,
+                    },
+                )
+                existing.add(rule.evidence_type)
 
     def stamp_evidence_uploader(self):
         """Auto-stamp uploaded_by + uploaded_at on evidence rows that have a file but no uploader (BRD FR-13, Sec-7)."""

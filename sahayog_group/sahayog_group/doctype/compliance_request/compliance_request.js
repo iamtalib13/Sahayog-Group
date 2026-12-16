@@ -21,10 +21,6 @@ frappe.ui.form.on("Compliance Request", {
 		const is_manager = [d.reviewer, d.department_head].includes(user);
 		const path = "sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.";
 
-		// History buttons
-		frm.add_custom_button(__("Audit Trail"), () => frappe.set_route("List", "Compliance Audit Log", { compliance_request: d.name }), __("History"));
-		frm.add_custom_button(__("Evidence Versions"), () => frappe.set_route("List", "Evidence File Version", { compliance_request: d.name }), __("History"));
-
 		// Audit controls: log evidence access
 		const audit_api = "sahayog_group.sahayog_group.audit_controls.log_evidence_access";
 		const log = (file, action) => frappe.call({ method: audit_api, args: { name: d.name, file_url: file || "", action: action } });

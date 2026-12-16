@@ -21,11 +21,15 @@
   "doctor_name",
   "doctor_designation",
   "date_of_joining",
+  "agreement_valid_from",
+  "agreement_valid_till",
   "association_type",
   "speciality_department",
   "cb_doctor_1",
   "agreement_status",
   "reg_validity",
+  "registration_one_time",
+  "hr_remarks",
   "is_mci",
   "medical_council_reg_no",
   "mci_state_council",
@@ -224,6 +228,20 @@
    "read_only": 1
   },
   {
+   "fetch_from": "compliance.agreement_valid_from",
+   "fieldname": "agreement_valid_from",
+   "fieldtype": "Date",
+   "label": "Agreement Valid From",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "compliance.agreement_valid_till",
+   "fieldname": "agreement_valid_till",
+   "fieldtype": "Date",
+   "label": "Agreement Valid Till",
+   "read_only": 1
+  },
+  {
    "fieldname": "association_type",
    "fieldtype": "Select",
    "label": "Association Type",
@@ -251,6 +269,21 @@
    "fieldname": "reg_validity",
    "fieldtype": "Date",
    "label": "Registration Valid Till",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fetch_from": "compliance.registration_one_time",
+   "fieldname": "registration_one_time",
+   "fieldtype": "Check",
+   "label": "Registration One-time",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "compliance.hr_remarks",
+   "fieldname": "hr_remarks",
+   "fieldtype": "Small Text",
+   "label": "HR Internal Remarks",
    "read_only": 1
   },
   {

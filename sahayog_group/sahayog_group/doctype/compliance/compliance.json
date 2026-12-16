@@ -3,7 +3,7 @@
  "allow_bulk_edit": 1,
  "allow_rename": 1,
  "autoname": "COMP-.YYYY.-.#####",
- "creation": "2026-12-11 12:09:50.742240",
+ "creation": "2026-12-15 12:45:09.425253",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -76,12 +76,16 @@
   "doctor_designation",
   "speciality_department",
   "date_of_joining",
+  "agreement_valid_from",
+  "agreement_valid_till",
   "association_type",
   "cb_doctor_1",
   "medical_council_reg_no",
-  "mci_state_council",
   "reg_validity",
+  "registration_one_time",
+  "hr_remarks",
   "is_mci",
+  "mci_state_council",
   "agreement_status",
   "section_break_rzds",
   "doctor_education",
@@ -600,6 +604,16 @@
    "label": "Date of Joining"
   },
   {
+   "fieldname": "agreement_valid_from",
+   "fieldtype": "Date",
+   "label": "Agreement Valid From"
+  },
+  {
+   "fieldname": "agreement_valid_till",
+   "fieldtype": "Date",
+   "label": "Agreement Valid Till"
+  },
+  {
    "fieldname": "cb_doctor_1",
    "fieldtype": "Column Break"
   },
@@ -632,11 +646,21 @@
    "label": "Registration Valid Till"
   },
   {
+   "default": "0",
+   "fieldname": "registration_one_time",
+   "fieldtype": "Check",
+   "label": "Registration One-time"
+  },
+  {
+   "fieldname": "hr_remarks",
+   "fieldtype": "Small Text",
+   "label": "HR Internal Remarks"
+  },
+  {
    "fieldname": "agreement_status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Agreement Status",
-   "mandatory_depends_on": "eval:doc.is_doctor==1",
    "options": "\nActive\nExpired\nInActive"
   },
   {
@@ -1062,10 +1086,12 @@
    "fieldtype": "Section Break",
    "label": "Mandatory & Optional Evidence"
   },
-  {
+   {
+   "description": "At least one Evidence Type is required to save (except Rent & Lease). These populate the Evidence table of the Compliance Requests.",
    "fieldname": "evidence_rules",
    "fieldtype": "Table",
    "label": "Evidence Rules",
+   "mandatory_depends_on": "eval:!doc.is_rent",
    "options": "Evidence Rule"
   },
   {
@@ -1166,7 +1192,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 15:46:54.817680",
+ "modified": "2026-12-15 13:35:02.878928",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance",

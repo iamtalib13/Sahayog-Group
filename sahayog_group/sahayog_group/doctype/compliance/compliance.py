@@ -28,6 +28,7 @@ class Compliance(Document):
         self.apply_type_defaults()
         self.apply_company()
         self.validate_type_details()
+        self.validate_evidence_rules()
         self.fill_department_head()
         self.validate_assignments()
         self.validate_duplicate()
@@ -39,6 +40,44 @@ class Compliance(Document):
 
     def on_update(self):
         create_initial_request_if_needed(self)
+        self.sync_evidence_rows_to_requests()
+
+    def sync_evidence_rows_to_requests(self):
+        """Push newly added Evidence Rules into this Compliance's open requests.
+
+        Requests are usually auto-created when the Compliance is first
+        saved, before evidence types are added here — without this sync
+        those requests would never show the evidence rows. Missing types
+        are appended (existing rows/files untouched) to every request that
+        is not in review/closure; the request's own validate() then also
+        appends anything still missing on its next save.
+        """
+        if not self.evidence_rules:
+            return
+        rule_types = {row.evidence_type for row in self.evidence_rules if row.evidence_type}
+        if not rule_types:
+            return
+        requests = frappe.get_all(
+            "Compliance Request",
+            filters={
+                "compliance": self.name,
+                "status": ["not in", ["Completion Submitted", "Closed / Completed", "Superseded / Inactive"]],
+            },
+            pluck="name",
+        )
+        for name in requests:
+            try:
+                req = frappe.get_doc("Compliance Request", name)
+                before = len(req.evidence_items)
+                req.populate_evidence_rows()
+                if len(req.evidence_items) > before:
+                    req.flags.ignore_permissions = True
+                    req.save(ignore_permissions=True)
+            except Exception:
+                frappe.log_error(
+                    frappe.get_traceback(),
+                    "Evidence sync to Compliance Request %s failed" % name,
+                )
 
     def get_active_compliance_types(self):
         return [flag for flag in COMPLIANCE_TYPE_FLAGS if self.get(flag)]
@@ -79,11 +118,6 @@ class Compliance(Document):
                 _("Doctor name is required when Is Doctor / Consultant is selected."),
                 title=_("Doctor Details"),
             )
-        if self.is_doctor and not (self.get("agreement_status") or "").strip():
-            frappe.throw(
-                _("Agreement Status is required when Is Doctor / Consultant is selected."),
-                title=_("Agreement Status"),
-            )
         if self.is_vehicle:
             if self.get("vehicle_tracker_type") in ("Driver", "Ambulance Driver"):
                 if not (self.get("driver_name") or "").strip():
@@ -101,6 +135,24 @@ class Compliance(Document):
                     _("Registration No. is required when Is Vehicle is selected."),
                     title=_("Vehicle Details"),
                 )
+
+    def validate_evidence_rules(self):
+        """At least one Evidence Type is mandatory — without it, no save.
+
+        Evidence Rules are what populate the Evidence table of every
+        Compliance Request for this record, so a Compliance without any
+        would create requests with nothing to upload against. Rent
+        compliances are exempt: they have no requests (rent runs through
+        Payment Entry instead).
+        """
+        if self.is_rent:
+            return
+        rows = self.get("evidence_rules") or []
+        if not any((row.get("evidence_type") or "").strip() for row in rows):
+            frappe.throw(
+                _("At least one Evidence Type is required. Add one in the Evidence Rules tab."),
+                title=_("Evidence Rules"),
+            )
 
     def calculate_period_duration(self):
         if self.start_date and self.end_date:
@@ -197,6 +249,11 @@ def _calc_due_date(start_d, recurrence):
     return add_months(start_d, months) if months else start_d
 
 
+def _is_beyond_validity(doc, due_date):
+    """True when a computed due date falls after the compliance's Validity End."""
+    return bool(doc.get("end_date") and due_date and getdate(due_date) > getdate(doc.end_date))
+
+
 def create_initial_request_if_needed(doc):
     """Create the first Compliance Request immediately on master save if none exists yet."""
     if doc.get("is_rent") or not doc.start_date or not doc.is_active:
@@ -205,6 +262,8 @@ def create_initial_request_if_needed(doc):
         return
     cycle1_start = getdate(doc.start_date)
     cycle1_due = _calc_due_date(cycle1_start, doc.recurrence)
+    if _is_beyond_validity(doc, cycle1_due):
+        return
     create_request(doc, cycle1_start, cycle1_due)
 
 
@@ -235,7 +294,7 @@ def auto_create_compliance_requests_for_doc(doc):
         cycle1_due = _calc_due_date(cycle1_start, doc.recurrence)
         trigger_date = add_days(cycle1_start, -adv_days)
 
-        if today >= trigger_date:
+        if today >= trigger_date and not _is_beyond_validity(doc, cycle1_due):
             create_request(doc, cycle1_start, cycle1_due)
     else:
         # Recurrent cycles
@@ -251,7 +310,11 @@ def auto_create_compliance_requests_for_doc(doc):
                 already_exists = any(
                     getdate(r.due_date) == next_due for r in existing if r.due_date
                 )
-                if not already_exists and today >= trigger_date:
+                if (
+                    not already_exists
+                    and today >= trigger_date
+                    and not _is_beyond_validity(doc, next_due)
+                ):
                     create_request(doc, next_start, next_due, previous_record=last_req.name)
 
 
