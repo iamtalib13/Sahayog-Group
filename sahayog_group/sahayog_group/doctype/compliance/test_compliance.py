@@ -1,8 +1,11 @@
 # Copyright (c) 2026, Talib Sheikh and Contributors
 # See license.txt
 
+from unittest import mock
+
 import frappe
 from frappe.tests import IntegrationTestCase
+from sahayog_group.sahayog_group.doctype.compliance import compliance as compliance_module
 
 
 # On IntegrationTestCase, the doctype test records and all
@@ -74,6 +77,34 @@ class IntegrationTestCompliance(IntegrationTestCase):
 	def test_vehicle_requires_registration(self):
 		doc = self._new_doc(compliance_name="Test", is_vehicle=1)
 		self.assertRaises(frappe.ValidationError, doc.validate_type_details)
+
+	def _doc_with_assignment(self, user):
+		return self._new_doc(
+			compliance_name="Test",
+			company="Company A",
+			assignments=[{"role": "Compliance User", "user": user}],
+		)
+
+	def test_assignment_same_company_user_passes(self):
+		doc = self._doc_with_assignment("emp-a@example.com")
+		with mock.patch.object(
+			compliance_module, "get_user_employee_companies", return_value=["Company A"]
+		):
+			doc.validate_assignments()
+
+	def test_assignment_other_company_user_rejected(self):
+		doc = self._doc_with_assignment("emp-b@example.com")
+		with mock.patch.object(
+			compliance_module, "get_user_employee_companies", return_value=["Company B"]
+		):
+			self.assertRaises(frappe.ValidationError, doc.validate_assignments)
+
+	def test_assignment_user_without_employee_rejected(self):
+		doc = self._doc_with_assignment("admin@example.com")
+		with mock.patch.object(
+			compliance_module, "get_user_employee_companies", return_value=[]
+		):
+			self.assertRaises(frappe.ValidationError, doc.validate_assignments)
 
 	def test_driver_requires_name_and_license(self):
 		doc = self._new_doc(compliance_name="Test", is_vehicle=1, vehicle_tracker_type="Driver")

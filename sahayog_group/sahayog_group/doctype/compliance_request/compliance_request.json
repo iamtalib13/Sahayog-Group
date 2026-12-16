@@ -8,6 +8,8 @@
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
+  "workflow_steps_html",
+  "section_break_eeqq",
   "is_active",
   "section_break_cgfj",
   "compliance",
@@ -192,6 +194,10 @@
    "label": "Risk Tier",
    "options": "\nCritical\nHigh\nMedium\nLow",
    "read_only": 1
+  },
+  {
+   "fieldname": "workflow_steps_html",
+   "fieldtype": "HTML"
   },
   {
    "default": "1",
@@ -983,21 +989,25 @@
    "fieldname": "insurance_status",
    "fieldtype": "Select",
    "label": "Policy Status",
-   "read_only": 1,
-   "options": "\nActive\nExpired\nCancelled\nPending"
+   "options": "\nActive\nExpired\nCancelled\nPending",
+   "read_only": 1
   },
   {
    "fieldname": "insurance_remarks",
    "fieldtype": "Small Text",
    "label": "Insurance Remarks",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_break_eeqq",
+   "fieldtype": "Section Break"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-11 13:43:11.777367",
+ "modified": "2026-12-16 16:28:34.849445",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Request",
@@ -1239,60 +1249,60 @@
  "sort_order": "DESC",
  "states": [
   {
-   "title": "Draft",
-   "color": "Yellow"
+   "color": "Yellow",
+   "title": "Draft"
   },
   {
-   "title": "Not Yet Applicable",
-   "color": "Gray"
+   "color": "Gray",
+   "title": "Not Yet Applicable"
   },
   {
-   "title": "Upcoming",
-   "color": "Blue"
+   "color": "Blue",
+   "title": "Upcoming"
   },
   {
-   "title": "Action Required",
-   "color": "Orange"
+   "color": "Orange",
+   "title": "Action Required"
   },
   {
-   "title": "In Progress",
-   "color": "Blue"
+   "color": "Blue",
+   "title": "In Progress"
   },
   {
-   "title": "Application Submitted",
-   "color": "Yellow"
+   "color": "Yellow",
+   "title": "Application Submitted"
   },
   {
-   "title": "Awaiting Authority / Third Party",
-   "color": "Yellow"
+   "color": "Yellow",
+   "title": "Awaiting Authority / Third Party"
   },
   {
-   "title": "Blocked / At Risk",
-   "color": "Purple"
+   "color": "Purple",
+   "title": "Blocked / At Risk"
   },
   {
-   "title": "Completion Submitted",
-   "color": "Blue"
+   "color": "Blue",
+   "title": "Completion Submitted"
   },
   {
-   "title": "Closed / Completed",
-   "color": "Green"
+   "color": "Green",
+   "title": "Closed / Completed"
   },
   {
-   "title": "Overdue",
-   "color": "Red"
+   "color": "Red",
+   "title": "Overdue"
   },
   {
-   "title": "Exception Requested",
-   "color": "Orange"
+   "color": "Orange",
+   "title": "Exception Requested"
   },
   {
-   "title": "Exception Approved",
-   "color": "Blue"
+   "color": "Blue",
+   "title": "Exception Approved"
   },
   {
-   "title": "Superseded / Inactive",
-   "color": "Gray"
+   "color": "Gray",
+   "title": "Superseded / Inactive"
   }
  ],
  "track_changes": 1

@@ -76,6 +76,155 @@ def sync_roles_for_doc(doc, method=None):
         frappe.log_error(title="Compliance role sync failed: {0} {1}".format(doc.doctype, doc.name))
 
 
+def setup_compliance_user_home():
+    """Compliance User lands directly on Compliance Request after login.
+
+    Sets Role.home_page (a desk route) for the Compliance User role.
+    The old landing -- the "Compliance" app/desktop icon linking to
+    /desk/compliance -- 404s ("Page compliance not found") because the
+    Compliance master itself is not readable by Compliance User, so the
+    desk router falls back to treating "compliance" as a Page.
+    Compliance Request is readable by the role, so its list route works.
+
+    Also repairs that Desktop Icon link (to the Compliance Management
+    workspace, same as the add_to_apps_screen route in hooks) and drops
+    the cached per-user home_page so the change applies immediately.
+    """
+    if frappe.db.exists("Role", "Compliance User"):
+        if frappe.db.get_value("Role", "Compliance User", "home_page") != "/desk/compliance-request":
+            frappe.db.set_value(
+                "Role", "Compliance User", "home_page", "/desk/compliance-request", update_modified=False
+            )
+    if frappe.db.exists("Desktop Icon", "Compliance"):
+        if frappe.db.get_value("Desktop Icon", "Compliance", "link") != "/desk/compliance-management":
+            frappe.db.set_value(
+                "Desktop Icon", "Compliance", "link", "/desk/compliance-management", update_modified=False
+            )
+    users = frappe.get_all(
+        "Has Role", filters={"role": "Compliance User", "parenttype": "User"}, pluck="parent"
+    )
+    for user in set(users):
+        frappe.cache.hdel("home_page", user)
+    frappe.db.commit()
+
+
+# Sidebar items (link_to) hidden from the Compliance User and Compliance
+# Checker in the Compliance workspace sidebar: the audit trail belongs to
+# reviewers/auditors/masters, and Employee/Company are not compliance
+# working surfaces for them.
+COMPLIANCE_USER_HIDDEN_SIDEBAR_ITEMS = [
+    ("Audit Log", "Compliance Audit Log"),
+    ("Employee", "Employee"),
+    ("Company", "Company"),
+]
+
+
+def setup_compliance_user_sidebar():
+    """Hide Audit Log, Employee & Company sidebar items for Compliance User
+    and Compliance Checker only.
+
+    v16 sidebar items have no per-role visibility; DocType items show when
+    the user can read the doctype (Compliance User reads scoped audit rows
+    and, via the Employee role, Employee -- both intentionally kept for
+    direct access). So visibility is controlled with a per-user Custom
+    Sidebar layer: a reference row naming the base sidebar item with
+    hidden=1. Other roles (incl. group roles / Administrator) keep the
+    items, and direct URL/API access is unchanged.
+
+    Converged on every migrate: creates/updates the layer for every
+    enabled Compliance User, and drops a layer that only contains these
+    hides once its user is no longer a Compliance User.
+    """
+    from sahayog_group.sahayog_group.permissions import GROUP_ROLES
+
+    module = frappe.db.get_value("Sidebar", "Compliance MS", "module") or "Sahayog Group"
+    if not frappe.db.exists("Module Def", module):
+        return
+    targets = {link_to: label for label, link_to in COMPLIANCE_USER_HIDDEN_SIDEBAR_ITEMS}
+
+    def hidden_row(label, link_to):
+        return {
+            "type": "Link",
+            "link_type": "DocType",
+            "link_to": link_to,
+            "label": label,
+            "hidden": 1,
+            "added": 0,
+        }
+
+    def is_our_hide(row):
+        return (
+            not row.get("added")
+            and row.get("link_type") == "DocType"
+            and row.get("link_to") in targets
+            and row.get("hidden")
+        )
+
+    cu_users = set()
+    for role in ("Compliance User", "Compliance Checker"):
+        for user in frappe.get_all(
+            "Has Role", filters={"role": role, "parenttype": "User"}, pluck="parent"
+        ):
+            if user in ("Administrator", "Guest") or user in cu_users:
+                continue
+            if not frappe.db.get_value("User", user, "enabled"):
+                continue
+            if GROUP_ROLES & set(frappe.get_roles(user)):
+                continue
+            cu_users.add(user)
+
+    def ensure_layer(user):
+        name = frappe.db.exists("Custom Sidebar", {"module": module, "user": user})
+        if not name:
+            frappe.get_doc(
+                {
+                    "doctype": "Custom Sidebar",
+                    "module": module,
+                    "user": user,
+                    "sidebar_items": [
+                        hidden_row(label, link_to) for label, link_to in COMPLIANCE_USER_HIDDEN_SIDEBAR_ITEMS
+                    ],
+                }
+            ).insert(ignore_permissions=True)
+            return
+        doc = frappe.get_doc("Custom Sidebar", name)
+        changed = False
+        seen = set()
+        for row in doc.get("sidebar_items") or []:
+            if row.get("added") or row.get("link_type") != "DocType" or row.get("link_to") not in targets:
+                continue
+            seen.add(row.link_to)
+            if not row.hidden:
+                row.hidden = 1
+                changed = True
+        for link_to, label in targets.items():
+            if link_to not in seen:
+                doc.append("sidebar_items", hidden_row(label, link_to))
+                changed = True
+        if changed:
+            doc.save(ignore_permissions=True)
+
+    for user in cu_users:
+        ensure_layer(user)
+
+    # Cleanup: a layer holding ONLY our hides, for a user who is no longer
+    # a (non-group) Compliance User, is ours alone -- drop it.
+    for name, user in frappe.get_all(
+        "Custom Sidebar", filters={"module": module, "user": ["is", "set"]}, fields=["name", "user"]
+    ):
+        if user in cu_users:
+            continue
+        rows = frappe.get_all(
+            "Sidebar Item",
+            filters={"parent": name, "parenttype": "Custom Sidebar"},
+            fields=["link_type", "link_to", "hidden", "added"],
+        )
+        if rows and all(is_our_hide(r) for r in rows):
+            frappe.delete_doc("Custom Sidebar", name, ignore_permissions=True, force=True)
+
+    frappe.db.commit()
+
+
 def check_users():
     """Read-only: print the Compliance roles (and System Manager) of every active user."""
     for user in frappe.get_all("User", filters={"enabled": 1, "user_type": "System User"}, pluck="name"):

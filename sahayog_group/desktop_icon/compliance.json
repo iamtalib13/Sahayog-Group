@@ -10,7 +10,7 @@
  "icon_type": "App",
  "idx": 0,
  "label": "Compliance",
- "link": "/desk/compliance",
+  "link": "/desk/compliance-management",
  "link_type": "External",
  "logo_url": "/assets/sahayog_group/icons/organization.svg",
  "modified": "2026-10-23 14:01:55.496269",

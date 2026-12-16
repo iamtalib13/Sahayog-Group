@@ -105,9 +105,7 @@
    "fieldname": "change_reason",
    "fieldtype": "Small Text",
    "label": "Change Reason",
-   "depends_on": "eval:doc.file && !doc.__islocal",
-   "description": "Required when an uploaded file is replaced",
-   "mandatory_depends_on": "eval:doc.file && !doc.__islocal"
+   "description": "Required when an uploaded file is replaced"
   }
  ],
  "grid_page_length": 50,

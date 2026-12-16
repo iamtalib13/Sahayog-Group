@@ -29,17 +29,50 @@ frappe.ui.form.on("Compliance", {
 			};
 		});
 
-		// User options depend on the row's Role: only users holding that
-		// Role are offered (e.g. Department Head -> Department Head users).
+		// User options depend on the row's Role AND the Compliance's Company:
+		// only users holding that Role who are employees of this company
+		// are offered (e.g. Department Head -> Department Head users of
+		// this company; other-company users never appear).
 		frm.set_query("user", "assignments", (doc, cdt, cdn) => {
 			const row = cdt && cdn ? locals[cdt] && locals[cdt][cdn] : null;
 			return {
 				query: "sahayog_group.sahayog_group.doctype.compliance.compliance.user_role_query",
 				filters: {
 					role: row ? row.role || "" : "",
+					company: doc.company || "",
 				},
 			};
 		});
+
+		frm.set_query("department_head", () => {
+			return {
+				query: "sahayog_group.sahayog_group.doctype.compliance.compliance.user_role_query",
+				filters: { role: "Department Head", company: frm.doc.company || "" },
+			};
+		});
+
+		frm.set_query("custodian", () => {
+			return {
+				query: "sahayog_group.sahayog_group.doctype.compliance.compliance.user_role_query",
+				filters: { role: "", company: frm.doc.company || "" },
+			};
+		});
+	},
+
+	company(frm) {
+		// Assignment users belong to the previous company; clear them so
+		// only employees of the new company can be picked.
+		const rows = frm.doc.assignments || [];
+		if (rows.some((r) => r.user)) {
+			rows.forEach((r) => {
+				if (r.user) frappe.model.set_value(r.doctype, r.name, { user: "", name1: "" });
+			});
+			frm.refresh_field("assignments");
+			frappe.show_alert({
+				message: __("Company changed. Assignment users were cleared — pick employees of {0}.", [frm.doc.company || __("the selected company")]),
+			});
+		}
+		if (frm.doc.department) fill_department_head(frm);
 	},
 
 	refresh(frm) {
@@ -255,16 +288,22 @@ function fill_department_head(frm) {
 	frappe.db.get_value("Compliance Department", frm.doc.department, "department_head").then((r) => {
 		const head = r && r.message && r.message.department_head;
 		if (!head) return;
-		frappe.db.get_value("User", head, "full_name").then((res) => {
-			const fullName = (res && res.message && res.message.full_name) || head;
-			const row = (frm.doc.assignments || []).find((x) => x.role === "Department Head");
-			if (row) {
-				frappe.model.set_value(row.doctype, row.name, "user", head);
-				frappe.model.set_value(row.doctype, row.name, "name1", fullName);
-			} else {
-				frm.add_child("assignments", { role: "Department Head", user: head, name1: fullName });
-			}
-			frm.refresh_field("assignments");
+		// Only auto-fill when the head is an employee of this Compliance's
+		// company (mirrors the server-side guard in fill_department_head).
+		frappe.db.get_value("Employee", { user_id: head }, "company").then((er) => {
+			const head_company = er && er.message && er.message.company;
+			if (frm.doc.company && head_company !== frm.doc.company) return;
+			frappe.db.get_value("User", head, "full_name").then((res) => {
+				const fullName = (res && res.message && res.message.full_name) || head;
+				const row = (frm.doc.assignments || []).find((x) => x.role === "Department Head");
+				if (row) {
+					frappe.model.set_value(row.doctype, row.name, "user", head);
+					frappe.model.set_value(row.doctype, row.name, "name1", fullName);
+				} else {
+					frm.add_child("assignments", { role: "Department Head", user: head, name1: fullName });
+				}
+				frm.refresh_field("assignments");
+			});
 		});
 	});
 }

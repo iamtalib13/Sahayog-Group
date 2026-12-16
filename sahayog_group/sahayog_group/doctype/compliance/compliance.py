@@ -21,6 +21,39 @@ COMPLIANCE_TYPE_FLAGS = {
 TYPE_MANAGED_OBLIGATION_TYPES = {"Agreement", "Licence"}
 
 
+def get_user_employee_companies(user):
+    """Companies a User belongs to, via Employee.user_id -> Employee.company."""
+    if not user or not frappe.db.exists("DocType", "Employee"):
+        return []
+    return [c for c in frappe.get_all("Employee", filters={"user_id": user}, pluck="company") if c]
+
+
+def validate_user_belongs_to_company(user, company, label):
+    """Assignment users must be employees of the Compliance's company.
+
+    A User's company comes from their Employee record (Employee.user_id).
+    Users with no Employee record (e.g. Administrator) belong to no
+    company, so they cannot be assigned either.
+    """
+    if not user or not company:
+        return
+    companies = get_user_employee_companies(user)
+    if not companies:
+        frappe.throw(
+            _("{0}: User {1} has no Employee record. Only employees of {2} can be assigned.").format(
+                label, frappe.bold(user), frappe.bold(company)
+            ),
+            title=_("Assignments"),
+        )
+    if company not in companies:
+        frappe.throw(
+            _("{0}: User {1} belongs to {2}, not {3}. Only employees of {3} can be assigned.").format(
+                label, frappe.bold(user), frappe.bold(", ".join(companies)), frappe.bold(company)
+            ),
+            title=_("Assignments"),
+        )
+
+
 class Compliance(Document):
     def validate(self):
         self.compliance_name = (self.compliance_name or getattr(self, "compliance", None) or "").strip()
@@ -174,6 +207,11 @@ class Compliance(Document):
         head = frappe.db.get_value("Compliance Department", self.department, "department_head")
         if not head:
             return
+        # Auto-fill only when the department head is an employee of THIS
+        # Compliance's company; otherwise leave Assignments to be picked
+        # manually from the company-filtered User dropdown.
+        if self.company and self.company not in get_user_employee_companies(head):
+            return
         self.department_head = head
         full_name = frappe.db.get_value("User", head, "full_name") or head
         for row in self.get("assignments") or []:
@@ -199,6 +237,9 @@ class Compliance(Document):
                 frappe.throw(_("Row {0}: Role is required in Assignments.").format(idx), title=_("Assignments"))
             if not row.user:
                 frappe.throw(_("Row {0}: User is required in Assignments.").format(idx), title=_("Assignments"))
+            validate_user_belongs_to_company(
+                row.user, self.company, _("Row {0} ({1})").format(idx, row.role)
+            )
             role_counts[row.role] = role_counts.get(row.role, 0) + 1
             if role_counts[row.role] > max_count.get(row.role, 1):
                 frappe.throw(_("Role {0} is added more than once in Assignments.").format(frappe.bold(row.role)), title=_("Assignments"))
@@ -669,34 +710,53 @@ def cost_center_query(doctype, txt, searchfield, start, page_len, filters):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def user_role_query(doctype, txt, searchfield, start, page_len, filters):
-    """Enabled Users who have the given Role (Assignment Item.user filter).
+    """Enabled Users for assignment dropdowns, filtered by Role and Company.
 
     The assigned User in an Assignment row must hold that row's Role, e.g.
     Role = "Department Head" -> only users with the Department Head role,
     Role = "Compliance User" -> only users with the Compliance User role.
+
+    When a company filter is passed (always from Compliance / Compliance
+    Request forms), only Users whose Employee record (Employee.user_id)
+    belongs to that company are offered -- users of other companies, and
+    users with no Employee record, never appear. No company selected yet
+    means no users. An empty role with a company means "any role".
     """
     if isinstance(filters, str):
         try:
             filters = json.loads(filters)
         except Exception:
             filters = {}
-    role = (filters or {}).get("role")
-    if not role:
+    filters = filters or {}
+    role = filters.get("role")
+    company = filters.get("company")
+    company_given = "company" in filters
+    if company_given and not company:
+        return []
+    if not role and not company_given:
         return []
 
     User = DocType("User")
-    HasRole = DocType("Has Role")
     query = (
         frappe.qb.from_(User)
-        .join(HasRole)
-        .on(
+        .select(User.name, Coalesce(User.full_name, "").as_("full_name"))
+        .where(User.enabled == 1)
+        .distinct()
+    )
+
+    if role:
+        HasRole = DocType("Has Role")
+        query = query.join(HasRole).on(
             (HasRole.parent == User.name)
             & (HasRole.parenttype == "User")
             & (HasRole.role == role)
         )
-        .select(User.name, Coalesce(User.full_name, "").as_("full_name"))
-        .where(User.enabled == 1)
-    )
+
+    if company:
+        Employee = DocType("Employee")
+        query = query.join(Employee).on(
+            (Employee.user_id == User.name) & (Employee.company == company)
+        )
 
     if txt:
         query = query.where(

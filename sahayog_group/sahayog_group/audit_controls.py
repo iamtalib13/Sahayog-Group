@@ -7,24 +7,29 @@ from frappe.utils import add_days, cint, now_datetime
 from sahayog_group.sahayog_group.audit import log_event
 
 REQUEST = "Compliance Request"
-# roles allowed to remove an uploaded evidence row (BRD: deletion is restricted and audited)
-MANAGER_ROLES = {"Compliance Master", "Compliance Coordinator", "Compliance Operations Head", "System Manager"}
 
 
 def request_validate(doc, method=None):
-    """Uploaded evidence cannot be deleted by ordinary users; replacing a file needs a reason (BRD FR-13)."""
+    """First upload of a row needs no Change Reason; once a row has an
+    uploaded file, changing/replacing/clearing the file or changing its
+    evidence type requires a new Change Reason."""
     before = doc.get_doc_before_save()
     if not before:
         return
-    current = {r.name for r in doc.evidence_items}
-    removed = [r for r in before.evidence_items if r.name not in current and r.file]
-    if removed and not (set(frappe.get_roles()) & MANAGER_ROLES):
-        doc.block(_("Uploaded evidence cannot be deleted. Only a Master Admin, Coordinator or Operations Head can remove it."))
     old = {r.name: r for r in before.evidence_items}
     for r in doc.evidence_items:
         o = old.get(r.name)
-        if o and o.file and r.file and o.file != r.file and not (r.change_reason or "").strip():
-            doc.block(_("Evidence row {0}: enter a Change Reason when replacing an uploaded file.").format(r.idx))
+        if not (o and o.file):
+            continue
+        file_changed = (r.file or "") != (o.file or "")
+        type_changed = (r.evidence_type or "") != (o.evidence_type or "")
+        if file_changed or type_changed:
+            reason = (r.change_reason or "").strip()
+            old_reason = (o.change_reason or "").strip()
+            if not reason or (old_reason and reason == old_reason):
+                doc.block(
+                    _("Evidence row {0}: enter a Change Reason when changing or replacing an uploaded file.").format(r.idx)
+                )
 
 
 def request_on_update(doc, method=None):

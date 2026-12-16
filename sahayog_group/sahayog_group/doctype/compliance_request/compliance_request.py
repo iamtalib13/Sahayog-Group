@@ -15,6 +15,7 @@ from frappe.utils import (
     nowdate,
 )
 from sahayog_group.sahayog_group.audit import log_event
+from sahayog_group.sahayog_group.doctype.compliance.compliance import validate_user_belongs_to_company
 
 
 COMPLIANCE_DOCTYPE = "Compliance"
@@ -188,8 +189,23 @@ def get_compliance_defaults(compliance=None):
 
 
 class ComplianceRequest(Document):
+    # Assignment user fields and the Role their dropdown is filtered by.
+    # These are populated from the Compliance's Assignments, but can also
+    # be edited / reassigned manually -- so the same company filter that
+    # applies to the Compliance's Assignments applies here too.
+    ASSIGNMENT_USER_ROLES = {
+        "responsible_person": ("Responsible Person", "Compliance User"),
+        "backup_owner": ("Backup Owner", "Compliance User"),
+        "reviewer": ("Reviewer", "Compliance Checker"),
+        "department_head": ("Department Head", "Department Head"),
+        "unit_head": ("Unit Head", "Compliance Facility Head"),
+        "central_compliance_owner": ("Central Compliance Owner", "Compliance Coordinator"),
+        "applicability_reviewer": ("Applicability Reviewer", ""),
+    }
+
     def validate(self):
         self.set_from_rule()
+        self.validate_assignment_company()
         self.set_original_due_date()
         self.set_initiation_date()
         self.populate_evidence_rows()
@@ -292,9 +308,13 @@ class ComplianceRequest(Document):
                 existing.add(rule.evidence_type)
 
     def stamp_evidence_uploader(self):
-        """Auto-stamp uploaded_by + uploaded_at on evidence rows that have a file but no uploader (BRD FR-13, Sec-7)."""
+        """Auto-stamp uploaded_by + uploaded_at on evidence rows on upload, replace, or file removal (BRD FR-13, Sec-7)."""
+        before = self.get_doc_before_save()
+        old = {r.name: r for r in before.evidence_items} if before else {}
         for row in self.evidence_items:
-            if row.file and not row.uploaded_by:
+            o = old.get(row.name)
+            file_changed = (row.file or "") != ((o.file or "") if o else "")
+            if (row.file and not row.uploaded_by) or file_changed:
                 row.uploaded_by = frappe.session.user
                 row.uploaded_at = now_datetime()
 
@@ -313,6 +333,13 @@ class ComplianceRequest(Document):
                 _("Closure rejected. The record is back with the Responsible Person (In Progress)."),
                 indicator="orange",
             )
+
+    def validate_assignment_company(self):
+        """Every assigned user must be an employee of this request's company."""
+        if not self.company:
+            return
+        for field, (label, _role) in self.ASSIGNMENT_USER_ROLES.items():
+            validate_user_belongs_to_company(self.get(field), self.company, _(label))
 
     def validate_maker_checker(self):
         # Critical records: Reviewer must be a different person
@@ -715,31 +742,28 @@ def _already_logged(request, user, alert_type, days_before=0):
 
 
 def _alert_content(rec, alert_type, days_before, urgent, note=None):
+    # Short, simple English subjects -- these appear in the mail inbox and
+    # in the desk notification bell, so they must be readable at a glance.
     title = _compliance_title(rec)
-    prefix = _("URGENT: ") if urgent else ""
     if alert_type == "Due Soon":
-        subject = _("{0}Compliance Alert: {1} due in {2} day(s) [{3}]").format(
-            prefix, title, days_before, rec.risk_tier
-        )
-        intro = _("This compliance is due in {0} day(s).").format(days_before)
+        subject = _("Due Soon Alert: {0} is due in {1} day(s)").format(title, days_before)
+        intro = _("This compliance is due in {0} day(s). Please take action soon.").format(days_before)
     elif alert_type == "Due Date":
-        subject = _("{0}Compliance due today: {1} [{2}]").format(prefix, title, rec.risk_tier)
-        intro = _("This compliance is due today and is not yet complete.")
+        subject = _("Due Date Alert: {0} is due today").format(title)
+        intro = _("This compliance is due today. Please complete it today.")
     elif alert_type == "Overdue":
         if days_before > 0:
-            subject = _("{0}Compliance OVERDUE ({1} days): {2} [{3}]").format(
-                prefix, days_before, title, rec.risk_tier
-            )
-            intro = _("This compliance is overdue by {0} day(s). Please follow up immediately.").format(days_before)
+            subject = _("Overdue Alert: {0} is {1} day(s) overdue").format(title, days_before)
+            intro = _("This compliance is overdue by {0} day(s). Please complete it or request an exception.").format(days_before)
         else:
-            subject = _("{0}Compliance OVERDUE: {1} [{2}]").format(prefix, title, rec.risk_tier)
-            intro = _("This compliance is overdue. Please follow up immediately.")
+            subject = _("Overdue Alert: {0} is overdue").format(title)
+            intro = _("This compliance is overdue. Please complete it or request an exception.")
     elif alert_type == "Reassignment":
-        subject = _("Compliance reassigned: {0} [{1}]").format(title, rec.risk_tier)
-        intro = _("This compliance record has been reassigned.")
+        subject = _("Reassigned: {0}").format(title)
+        intro = _("This compliance has been reassigned to you.")
     else:
-        subject = _("{0}Escalation: {1} [{2}]").format(prefix, title, rec.risk_tier)
-        intro = _("This alert has been escalated to you.")
+        subject = _("Escalation Alert: {0} needs your attention").format(title)
+        intro = _("This compliance needs your attention.")
     note_html = f"<p>{escape_html(note)}</p>" if note else ""
     url = get_url_to_form(REQUEST_DOCTYPE, rec.name)
     due = frappe.format(rec.due_date, {"fieldtype": "Date"}) if rec.due_date else "-"
@@ -757,6 +781,48 @@ def _alert_content(rec, alert_type, days_before, urgent, note=None):
     return subject, message
 
 
+def _create_desk_notification(rec, user, subject, alert_type, days_before=0, note=None):
+    """Mirror the alert into the desk notification bell (workspace).
+
+    Type "Alert" is Frappe's registered skip-email type, so this does not
+    send a second mail -- the mail above is the only one. Inserting the
+    log publishes a realtime "notification" event to the recipient, so
+    the bell badge updates live without a refresh.
+
+    The bell text is deliberately short, plain English -- one line the
+    recipient understands immediately. The detailed table stays in mail.
+    """
+    due = frappe.format(rec.due_date, {"fieldtype": "Date"}) if rec.get("due_date") else "-"
+    if alert_type == "Overdue":
+        description = _(
+            "Due date was {0}. Please open the record and click Acknowledge Alert to stop escalation."
+        ).format(due)
+    elif alert_type == "Due Soon":
+        description = _("Due date is {0}. Please open the record and take action.").format(due)
+    elif alert_type == "Due Date":
+        description = _("Due date is today. Please open the record and take action today.")
+    elif note:
+        description = note
+    else:
+        description = _("Please open the record for details.")
+
+    try:
+        frappe.get_doc(
+            {
+                "doctype": "Notification Log",
+                "type": "Alert",
+                "subject": subject,
+                "email_content": description,
+                "for_user": user,
+                "document_type": REQUEST_DOCTYPE,
+                "document_name": rec.name,
+                "link": get_url_to_form(REQUEST_DOCTYPE, rec.name),
+            }
+        ).insert(ignore_permissions=True)
+    except Exception:
+        frappe.logger("compliance_alerts").error(f"Desk notification FAILED: {rec.name} | {user}")
+
+
 def _send_alert(rec, user, alert_type, days_before=0, urgent=False, note=None, escalated_from=None):
     log = frappe.get_doc(
         {
@@ -770,11 +836,11 @@ def _send_alert(rec, user, alert_type, days_before=0, urgent=False, note=None, e
             "escalated_from": escalated_from,
         }
     )
+    subject, message = _alert_content(rec, alert_type, days_before, urgent, note)
     email = frappe.db.get_value("User", user, "email")
     if not email:
         log.failure_reason = _("The user has no email address.")
     else:
-        subject, message = _alert_content(rec, alert_type, days_before, urgent, note)
         try:
             frappe.sendmail(
                 recipients=[email],
@@ -789,6 +855,7 @@ def _send_alert(rec, user, alert_type, days_before=0, urgent=False, note=None, e
             log.failure_reason = str(e)[:500]
             frappe.logger("compliance_alerts").error(f"Alert FAILED: {rec.name} | {alert_type} | {user} | {e}")
     log.insert(ignore_permissions=True)
+    _create_desk_notification(rec, user, subject, alert_type, days_before, note)
     if alert_type == "Escalation":
         log_event(
             "Escalated",
