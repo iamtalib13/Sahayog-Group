@@ -628,7 +628,9 @@ def check_and_set_overdue():
 
 
 def _compliance_title(rec):
-    return frappe.db.get_value(COMPLIANCE_DOCTYPE, rec.get("compliance"), "compliance") or rec.name
+    # Title field of Compliance is compliance_name (there is no "compliance"
+    # column) — querying it crashed every alert send with OperationalError.
+    return frappe.db.get_value(COMPLIANCE_DOCTYPE, rec.get("compliance"), "compliance_name") or rec.name
 
 
 def _alert_config(compliance):
@@ -827,15 +829,21 @@ def send_compliance_alerts():
             alert_type = "Due Soon"
             logged_day = step_days
 
-            if offset_type == "Before Due Date" and diff_days > 0 and diff_days == step_days:
+            # Catch-up firing: a step fires once its day has been reached OR
+            # passed (diff <= step before due date, abs(diff) >= step after),
+            # so a missed scheduler day (server down, job skipped) does not
+            # silently skip the alert — it goes out on the next run instead.
+            # _already_logged() below guarantees each step is sent only once
+            # per recipient, so catch-up never turns into repeat spam.
+            if offset_type == "Before Due Date" and diff_days > 0 and diff_days <= step_days:
                 should_fire = True
                 alert_type = "Due Soon"
                 logged_day = step_days
-            elif offset_type == "On Due Date" and diff_days == 0:
+            elif offset_type == "On Due Date" and diff_days <= 0:
                 should_fire = True
                 alert_type = "Due Date"
                 logged_day = 0
-            elif offset_type == "After Due Date" and diff_days < 0 and abs(diff_days) == step_days:
+            elif offset_type == "After Due Date" and diff_days < 0 and abs(diff_days) >= step_days:
                 should_fire = True
                 alert_type = "Overdue"
                 logged_day = step_days
