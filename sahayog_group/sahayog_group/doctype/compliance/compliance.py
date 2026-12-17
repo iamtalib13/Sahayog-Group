@@ -4,7 +4,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import DocType
 from frappe.query_builder.functions import Coalesce
-from frappe.utils import add_days, add_months, escape_html, getdate, nowdate
+from frappe.utils import add_days, add_months, escape_html, flt, getdate, nowdate
 from sahayog_group.sahayog_group.rent_increment_helper import generate_rent_increments
 from sahayog_group.sahayog_group.rent_landlord_validation import validate_landlords, sync_landlord_suppliers
 
@@ -68,9 +68,14 @@ class Compliance(Document):
         self.validate_duplicate()
         self.validate_maker_checker()
         self.calculate_period_duration()
+        self.calculate_insurance_sum_insured()
         validate_landlords(self)
         sync_landlord_suppliers(self)
         generate_rent_increments(self)
+
+    def calculate_insurance_sum_insured(self):
+        if self.is_insurance and self.get("insurance_sections"):
+            self.sum_insured = sum(flt(r.sum_insured) for r in self.insurance_sections)
 
     def on_update(self):
         create_initial_request_if_needed(self)

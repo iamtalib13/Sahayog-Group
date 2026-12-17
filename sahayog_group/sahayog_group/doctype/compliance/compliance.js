@@ -1349,3 +1349,19 @@ function sync_type_from_category(frm) {
 		apply_sync((r && r.message && r.message.category) || frm.doc.category);
 	});
 }
+
+frappe.ui.form.on("Insurance Policy Section", {
+	sum_insured(frm) {
+		update_insurance_sum_insured(frm);
+	},
+	insurance_sections_remove(frm) {
+		update_insurance_sum_insured(frm);
+	},
+});
+
+function update_insurance_sum_insured(frm) {
+	const rows = frm.doc.insurance_sections || [];
+	if (!rows.length) return;
+	const total = rows.reduce((acc, r) => acc + flt(r.sum_insured), 0);
+	frm.set_value("sum_insured", total);
+}

@@ -150,6 +150,8 @@
   "insurance_location",
   "insurance_status",
   "insurance_remarks",
+  "insurance_sections_sb",
+  "insurance_sections",
   "schedule_tab",
   "schedule_section",
   "date_of_issue",
@@ -952,6 +954,18 @@
    "fieldname": "insurance_remarks",
    "fieldtype": "Small Text",
    "label": "Insurance Remarks"
+  },
+  {
+   "fieldname": "insurance_sections_sb",
+   "fieldtype": "Section Break",
+   "label": "Policy Sections / Coverage Breakup"
+  },
+  {
+   "description": "Optional breakup for package policies with multiple sections (e.g. Contents, Public Liability, Burglary, Buildings).",
+   "fieldname": "insurance_sections",
+   "fieldtype": "Table",
+   "label": "Policy Sections",
+   "options": "Insurance Policy Section"
   },
   {
    "fieldname": "schedule_tab",

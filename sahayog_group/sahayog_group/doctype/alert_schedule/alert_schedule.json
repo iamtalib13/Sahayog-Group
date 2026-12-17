@@ -4,20 +4,29 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "sb_timing",
   "offset_type",
+  "cb_days",
   "days",
-  "cb_targets",
+  "sb_recipients",
   "notify_responsible",
   "notify_reviewer",
+  "cb_targets_2",
   "notify_dept_head",
   "notify_unit_head",
+  "cb_targets_3",
   "notify_central_owner",
   "notify_ceo",
+  "cb_targets_4",
   "notify_chairmans_office",
-  "cb_opt",
   "is_urgent"
  ],
  "fields": [
+  {
+   "fieldname": "sb_timing",
+   "fieldtype": "Section Break",
+   "label": "Alert Timing"
+  },
   {
    "default": "Before Due Date",
    "fieldname": "offset_type",
@@ -26,6 +35,10 @@
    "label": "When (Offset)",
    "options": "Before Due Date\nOn Due Date\nAfter Due Date",
    "reqd": 1
+  },
+  {
+   "fieldname": "cb_days",
+   "fieldtype": "Column Break"
   },
   {
    "default": "0",
@@ -37,21 +50,26 @@
    "mandatory_depends_on": "eval:doc.offset_type != 'On Due Date'"
   },
   {
-   "fieldname": "cb_targets",
-   "fieldtype": "Column Break"
+   "fieldname": "sb_recipients",
+   "fieldtype": "Section Break",
+   "label": "Notify Recipients"
   },
   {
    "default": "0",
    "fieldname": "notify_responsible",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Responsible"
+   "label": "User"
   },
   {
    "default": "0",
    "fieldname": "notify_reviewer",
    "fieldtype": "Check",
-   "label": "Reviewer"
+   "label": "Checker"
+  },
+  {
+   "fieldname": "cb_targets_2",
+   "fieldtype": "Column Break"
   },
   {
    "default": "0",
@@ -65,35 +83,40 @@
    "fieldname": "notify_unit_head",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Unit Head"
+   "label": "Facility Head"
+  },
+  {
+   "fieldname": "cb_targets_3",
+   "fieldtype": "Column Break"
   },
   {
    "default": "0",
    "fieldname": "notify_central_owner",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Central Owner / Ops Head"
+   "label": "Coordinator"
   },
   {
    "default": "0",
    "fieldname": "notify_ceo",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "CEO"
+   "label": "Executive"
+  },
+  {
+   "fieldname": "cb_targets_4",
+   "fieldtype": "Column Break"
   },
   {
    "default": "0",
    "fieldname": "notify_chairmans_office",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Chairman's Office"
-  },
-  {
-   "fieldname": "cb_opt",
-   "fieldtype": "Column Break"
+   "label": "Monitor"
   },
   {
    "default": "0",
+   "description": "Marks this alert as high priority in notifications.",
    "fieldname": "is_urgent",
    "fieldtype": "Check",
    "in_list_view": 1,
