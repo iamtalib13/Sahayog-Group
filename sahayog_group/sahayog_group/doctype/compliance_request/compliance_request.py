@@ -420,6 +420,12 @@ class ComplianceRequest(Document):
     def validate_dates(self):
         today = getdate(nowdate())
         for row in self.evidence_items:
+            if row.file and not row.document_date:
+                frappe.throw(
+                    _("Evidence Items - row {0} ({1}): Document Date is required when a file is attached.").format(
+                        row.idx, row.evidence_type or _("Row")
+                    )
+                )
             if row.document_date and getdate(row.document_date) > today:
                 frappe.throw(_("Evidence row {0}: Document Date cannot be in the future.").format(row.idx))
             if row.expiry_date and row.document_date and getdate(row.expiry_date) < getdate(row.document_date):
@@ -1032,3 +1038,31 @@ def acknowledge_alerts(name):
     if rows:
         frappe.get_doc(REQUEST_DOCTYPE, name).add_comment("Comment", f"Alert acknowledged by {frappe.session.user}")
     return len(rows)
+
+
+@frappe.whitelist()
+def get_alert_recipient_names():
+    """Full names of the role-based alert recipients, for the Compliance form.
+
+    CEO and Chairman's Office alerts go to every enabled user holding the
+    role (see _ladder_step_recipients), not to an Assignments row, so the
+    form cannot know their names from frm.doc alone. The Compliance form
+    shows these names under the notify_ceo / notify_chairmans_office
+    checkboxes in the Alert Schedule rows (ALERT_RECIPIENT_NAME_CONFIG).
+    """
+
+    def names_for_roles(roles):
+        users = []
+        for role in roles:
+            users += _users_with_role(role)
+        return [
+            frappe.db.get_value("User", user, "full_name") or user
+            for user in _clean_users(users)
+        ]
+
+    return {
+        "ceo": names_for_roles([CEO_ROLE]),
+        "chairmans_office": names_for_roles(
+            [CHAIRMAN_OFFICE_ROLE, "Compliance Chairman", "Compliance Viewer"]
+        ),
+    }

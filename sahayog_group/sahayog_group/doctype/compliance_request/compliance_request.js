@@ -43,6 +43,7 @@ frappe.ui.form.on("Compliance Request", {
 	compliance: set_compliance_defaults,
 
 	validate(frm) {
+		const missing_document_date = [];
 		for (const row of frm.doc.evidence_items || []) {
 			if (needs_change_reason(frm, row) && !has_valid_change_reason(frm, row)) {
 				frappe.validated = false;
@@ -50,6 +51,10 @@ frappe.ui.form.on("Compliance Request", {
 				const d = frappe.msgprint({
 					title: __("Error"),
 					indicator: "red",
+					// clear: replace the previous message instead of appending
+					// to the still-open dialog (otherwise the list grows on
+					// every save attempt).
+					clear: true,
 					message: __(
 						"Evidence row {0}: enter a Change Reason when changing or replacing an uploaded file.",
 						[row.idx]
@@ -60,6 +65,26 @@ frappe.ui.form.on("Compliance Request", {
 				}
 				return false;
 			}
+			if (row.file && !row.document_date) {
+				missing_document_date.push(row.idx);
+			}
+		}
+		if (missing_document_date.length) {
+			frappe.validated = false;
+			const rows_label =
+				missing_document_date.length === 1
+					? __("row {0}", [missing_document_date[0]])
+					: __("rows {0}", [missing_document_date.join(", ")]);
+			frappe.msgprint({
+				title: __("Missing Fields"),
+				indicator: "red",
+				clear: true,
+				message: __(
+					"In Evidence Items - Document Date is required in {0} because a file is attached. Please fill the Document Date column for these rows.",
+					[rows_label]
+				),
+			});
+			return false;
 		}
 	},
 

@@ -8,9 +8,9 @@
   "days",
   "cb_targets",
   "notify_responsible",
+  "notify_reviewer",
   "notify_dept_head",
   "notify_unit_head",
-  "notify_reviewer",
   "notify_central_owner",
   "notify_ceo",
   "notify_chairmans_office",
@@ -49,6 +49,12 @@
   },
   {
    "default": "0",
+   "fieldname": "notify_reviewer",
+   "fieldtype": "Check",
+   "label": "Reviewer"
+  },
+  {
+   "default": "0",
    "fieldname": "notify_dept_head",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -60,12 +66,6 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Unit Head"
-  },
-  {
-   "default": "0",
-   "fieldname": "notify_reviewer",
-   "fieldtype": "Check",
-   "label": "Reviewer"
   },
   {
    "default": "0",

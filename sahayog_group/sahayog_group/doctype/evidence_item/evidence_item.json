@@ -51,10 +51,12 @@
    "label": "File"
   },
   {
+   "description": "Required when a file is attached",
    "fieldname": "document_date",
    "fieldtype": "Date",
    "in_list_view": 1,
-   "label": "Document Date"
+   "label": "Document Date",
+   "mandatory_depends_on": "eval:Boolean(doc.file)"
   },
   {
    "fieldname": "period",

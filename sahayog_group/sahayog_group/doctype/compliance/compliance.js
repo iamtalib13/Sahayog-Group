@@ -73,6 +73,7 @@ frappe.ui.form.on("Compliance", {
 			});
 		}
 		if (frm.doc.department) fill_department_head(frm);
+		update_alert_recipient_names(frm);
 	},
 
 	refresh(frm) {
@@ -82,6 +83,7 @@ frappe.ui.form.on("Compliance", {
 			set_company_by_rent(frm);
 		}
 		set_category_indicator(frm);
+		update_alert_recipient_names(frm);
 		load_requests_table(frm);
 		calculate_period_duration_months(frm);
 		setup_landlord_supplier_button(frm);
@@ -208,6 +210,13 @@ frappe.ui.form.on("Compliance Assignment Item", {
 			frappe.model.set_value(cdt, cdn, "user", "");
 		}
 		frm.refresh_field("user", cdn, cdt);
+		update_alert_recipient_names(frm);
+	},
+
+	// The picked user's name belongs under the matching notify checkbox
+	// in every Alert Schedule row (see update_alert_recipient_names).
+	user(frm) {
+		update_alert_recipient_names(frm);
 	},
 });
 
@@ -281,6 +290,99 @@ function set_category_indicator(frm) {
 		const label = (r && r.message && r.message.category) || frm.doc.category;
 		frm.page.set_indicator(label, "blue");
 	});
+}
+
+// In the Alert Schedule row editor, show under each notify checkbox the
+// name of the user that checkbox will actually alert, taken from the
+// Roles & Responsibility Matrix (Assignments) above. The name goes in
+// the field description (small text under the checkbox) so the labels
+// stay short and clean. No assignee set -> no text under the checkbox.
+//
+// Configuration: Alert Schedule notify field -> Assignments Role that
+// staffs it (same mapping create_request / _ladder_step_recipients use
+// in compliance_request.py). Roles used twice carry `occurrence`.
+// CEO / Chairman's Office are not Assignments roles — alerts go to every
+// enabled user holding a Role, so those entries use `role_names_key`
+// and their names come from the server (get_alert_recipient_names).
+// To display a future role's name, add one entry here — nothing else
+// needs to change.
+const ALERT_RECIPIENT_NAME_CONFIG = [
+	{ fieldname: "notify_responsible", role: "Compliance User", occurrence: 0 },
+	{ fieldname: "notify_reviewer", role: "Compliance Checker" },
+	{ fieldname: "notify_dept_head", role: "Department Head" },
+	{ fieldname: "notify_unit_head", role: "Compliance Facility Head" },
+	{ fieldname: "notify_central_owner", role: "Compliance Coordinator" },
+	{ fieldname: "notify_ceo", role_names_key: "ceo" },
+	{ fieldname: "notify_chairmans_office", role_names_key: "chairmans_office" },
+];
+
+function update_alert_recipient_names(frm) {
+	const grid = frm.fields_dict.alert_days && frm.fields_dict.alert_days.grid;
+	if (!grid || !grid.docfields) return;
+
+	const by_role = {};
+	(frm.doc.assignments || []).forEach((row) => {
+		if (!row.role || !row.user) return;
+		(by_role[row.role] = by_role[row.role] || []).push(row.name1 || row.user);
+	});
+
+	const esc = (s) => frappe.utils.escape_html(s || "");
+	const role_names = frm._alert_role_names || {};
+	const join_names = (names) => {
+		const list = (names || []).filter(Boolean).map(esc);
+		if (list.length <= 2) return list.join(", ");
+		return `${list.slice(0, 2).join(", ")} +${list.length - 2} ${__("more")}`;
+	};
+
+	const set_description = (fieldname, value) => {
+		try {
+			grid.update_docfield_property(fieldname, "description", value);
+		} catch (e) {
+			// Fallback: update the grid/row docfields in place.
+			const set_on = (docfields) => {
+				const df = (docfields || []).find((d) => d.fieldname === fieldname);
+				if (df) df.description = value;
+			};
+			set_on(grid.docfields);
+			(grid.grid_rows || []).forEach((row) => row && set_on(row.docfields));
+		}
+	};
+
+	ALERT_RECIPIENT_NAME_CONFIG.forEach((entry) => {
+		let description = "";
+		if (entry.role) {
+			const name = (by_role[entry.role] || [])[entry.occurrence || 0] || "";
+			if (name) {
+				description = esc(name);
+				// "Compliance User" has two rows: first is Responsible,
+				// second is Backup Owner — both alerted on this step.
+				if (entry.occurrence === 0 && by_role[entry.role].length > 1) {
+					const backup = by_role[entry.role][1];
+					description += `<br>${__("Backup")}: ${esc(backup)}`;
+				}
+			}
+		} else if (entry.role_names_key) {
+			description = join_names(role_names[entry.role_names_key]);
+		}
+		set_description(entry.fieldname, description);
+	});
+	if (grid.refresh) grid.refresh();
+
+	// CEO / Chairman's Office names are role-based; fetch them once per form.
+	if (frm._alert_role_names === undefined && !frm._alert_role_names_loading) {
+		frm._alert_role_names_loading = true;
+		frappe.call({
+			method: "sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.get_alert_recipient_names",
+			callback(r) {
+				frm._alert_role_names_loading = false;
+				frm._alert_role_names = (r && r.message) || {};
+				update_alert_recipient_names(frm);
+			},
+			error() {
+				frm._alert_role_names_loading = false;
+			},
+		});
+	}
 }
 
 function fill_department_head(frm) {
