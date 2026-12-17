@@ -106,20 +106,26 @@
   "remark",
   "vehicle_validity_section",
   "rc_validity",
-  "fitness_certificate_from",
-  "vehicle_insurance_validity",
-  "puc_validity",
-  "permit_validity",
-  "tax_receipt_validity",
-  "installation_certificate_from",
-  "cb_vehicle_validity",
   "rc_validity_to",
-  "fitness_certificate_to",
+  "cb_vehicle_validity",
+  "vehicle_insurance_validity",
   "vehicle_insurance_validity_to",
+  "column_break_bain",
+  "puc_validity",
   "puc_validity_to",
+  "column_break_qykx",
+  "fitness_certificate_from",
+  "fitness_certificate_to",
+  "section_break_flyn",
+  "permit_validity",
   "permit_validity_to",
+  "column_break_wusa",
+  "tax_receipt_validity",
   "tax_receipt_validity_to",
+  "column_break_nfrj",
+  "installation_certificate_from",
   "installation_certificate_to",
+  "column_break_phnm",
   "driver_info_section",
   "driver_name",
   "driver_license_no",
@@ -782,7 +788,7 @@
   {
    "fieldname": "installation_certificate_from",
    "fieldtype": "Date",
-   "label": "Installation Certificate of Speed Limit Device from"
+   "label": "Installation Certificate of Speed Limit from"
   },
   {
    "fieldname": "cb_vehicle_validity",
@@ -822,7 +828,7 @@
   {
    "fieldname": "installation_certificate_to",
    "fieldtype": "Date",
-   "label": "Installation Certificate of Speed Limit Device upto"
+   "label": "Installation Certificate of Speed Limit upto"
   },
   {
    "depends_on": "eval:doc.is_vehicle==1 && (doc.vehicle_tracker_type=='Driver' || doc.vehicle_tracker_type=='Ambulance Driver')",
@@ -1087,7 +1093,7 @@
    "fieldtype": "Section Break",
    "label": "Mandatory & Optional Evidence"
   },
-   {
+  {
    "description": "At least one Evidence Type is required to save (except Rent & Lease). These populate the Evidence table of the Compliance Requests.",
    "fieldname": "evidence_rules",
    "fieldtype": "Table",
@@ -1187,13 +1193,38 @@
   {
    "fieldname": "section_break_sfau",
    "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_bain",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_qykx",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.is_vehicle==1 && (!doc.vehicle_tracker_type || doc.vehicle_tracker_type=='Vehicle' || doc.vehicle_tracker_type=='Outsourced Vehicle')",
+   "fieldname": "section_break_flyn",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_wusa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_nfrj",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_phnm",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 13:35:02.878928",
+ "modified": "2026-12-17 13:58:37.648358",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance",
