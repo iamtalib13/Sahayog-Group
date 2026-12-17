@@ -39,6 +39,12 @@ class IntegrationTestComplianceRequest(IntegrationTestCase):
 			"evidence_rules",
 			{"evidence_type": evidence_types[0], "is_mandatory": 1, "is_payment_proof": 0},
 		)
+		# Alert Schedule is mandatory (non-Rent); source doc may not have one.
+		if not doc.get("alert_days"):
+			doc.append(
+				"alert_days",
+				{"offset_type": "Before Due Date", "days": 7, "notify_responsible": 1},
+			)
 		doc.insert(ignore_permissions=True)
 
 		requests = frappe.get_all(

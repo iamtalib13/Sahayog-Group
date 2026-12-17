@@ -74,6 +74,32 @@ class IntegrationTestCompliance(IntegrationTestCase):
 		doc = self._new_doc(compliance_name="Test", is_rent=1)
 		doc.validate_evidence_rules()
 
+	def test_alert_schedule_required(self):
+		doc = self._new_doc(compliance_name="Test", is_doctor=1, doctor_name="Dr. Test")
+		self.assertRaises(frappe.ValidationError, doc.validate_alert_days)
+
+	def test_alert_schedule_passes_with_row(self):
+		doc = self._new_doc(
+			compliance_name="Test",
+			is_doctor=1,
+			doctor_name="Dr. Test",
+			alert_days=[{"offset_type": "Before Due Date", "days": 7, "notify_responsible": 1}],
+		)
+		doc.validate_alert_days()
+
+	def test_alert_schedule_row_requires_recipient(self):
+		doc = self._new_doc(
+			compliance_name="Test",
+			is_doctor=1,
+			doctor_name="Dr. Test",
+			alert_days=[{"offset_type": "Before Due Date", "days": 7}],
+		)
+		self.assertRaises(frappe.ValidationError, doc.validate_alert_days)
+
+	def test_alert_schedule_not_required_for_rent(self):
+		doc = self._new_doc(compliance_name="Test", is_rent=1)
+		doc.validate_alert_days()
+
 	def test_vehicle_requires_registration(self):
 		doc = self._new_doc(compliance_name="Test", is_vehicle=1)
 		self.assertRaises(frappe.ValidationError, doc.validate_type_details)

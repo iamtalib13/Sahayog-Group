@@ -62,6 +62,7 @@ class Compliance(Document):
         self.apply_company()
         self.validate_type_details()
         self.validate_evidence_rules()
+        self.validate_alert_days()
         self.fill_department_head()
         self.validate_assignments()
         self.validate_duplicate()
@@ -186,6 +187,42 @@ class Compliance(Document):
                 _("At least one Evidence Type is required. Add one in the Evidence Rules tab."),
                 title=_("Evidence Rules"),
             )
+
+    # Alert Schedule recipient flags (see Alert Schedule doctype).
+    ALERT_NOTIFY_FIELDS = (
+        "notify_responsible",
+        "notify_dept_head",
+        "notify_unit_head",
+        "notify_reviewer",
+        "notify_central_owner",
+        "notify_ceo",
+        "notify_chairmans_office",
+    )
+
+    def validate_alert_days(self):
+        """At least one Alert Schedule row is mandatory — without it, no save.
+
+        The Escalation Ladder & Alert Triggers section (Assignment tab) is
+        what the alert engine reads to decide whom to notify and when, so a
+        Compliance without any row would never alert anyone. Every row must
+        also select at least one recipient. Rent compliances are exempt:
+        the Assignment tab is hidden for them (rent runs through Payment
+        Entry instead), mirroring validate_evidence_rules.
+        """
+        if self.is_rent:
+            return
+        rows = self.get("alert_days") or []
+        if not rows:
+            frappe.throw(
+                _("At least one Alert Schedule row is required. Add one in the Assignment tab (Escalation Ladder & Alert Triggers)."),
+                title=_("Escalation Ladder & Alert Triggers"),
+            )
+        for idx, row in enumerate(rows, 1):
+            if not any(row.get(field) for field in self.ALERT_NOTIFY_FIELDS):
+                frappe.throw(
+                    _("Row {0}: Select at least one recipient to notify in Escalation Ladder & Alert Triggers.").format(idx),
+                    title=_("Escalation Ladder & Alert Triggers"),
+                )
 
     def calculate_period_duration(self):
         if self.start_date and self.end_date:

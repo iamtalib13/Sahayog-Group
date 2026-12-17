@@ -1070,10 +1070,11 @@
    "label": "Escalation Ladder & Alert Triggers"
   },
   {
-   "description": "Configured notification timeline and escalation hierarchy based on days relative to due date.",
+   "description": "Configured notification timeline and escalation hierarchy based on days relative to due date. At least one Alert Schedule row is required to save (except Rent & Lease).",
    "fieldname": "alert_days",
    "fieldtype": "Table",
    "label": "Alert Schedule",
+   "mandatory_depends_on": "eval:!doc.is_rent",
    "options": "Alert Schedule"
   },
   {
