@@ -32,6 +32,7 @@
   "not_applicable_remarks",
   "is_project_based",
   "project",
+  "activates_on_go_live",
   "description_section",
   "description",
   "cb_desc_1",
@@ -145,8 +146,6 @@
   "sum_insured",
   "insurance_premium",
   "cb_insurance_1",
-  "insurance_start_date",
-  "insurance_end_date",
   "insurance_location",
   "insurance_status",
   "insurance_remarks",
@@ -312,6 +311,14 @@
    "label": "Project",
    "mandatory_depends_on": "eval:doc.is_project_based == 1",
    "options": "Compliance Project"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.is_project_based == 1",
+   "description": "Ongoing/post-opening compliance: ignored at Go-Live gate and auto-activated when project goes Live.",
+   "fieldname": "activates_on_go_live",
+   "fieldtype": "Check",
+   "label": "Activate After Go-Live (Ongoing)"
   },
   {
    "default": "0",
@@ -907,8 +914,9 @@
   },
   {
    "fieldname": "insurer",
-   "fieldtype": "Data",
-   "label": "Insurer"
+   "fieldtype": "Link",
+   "label": "Insurer",
+   "options": "Insurer"
   },
   {
    "fieldname": "insurance_policy_no",
@@ -930,19 +938,10 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "insurance_start_date",
-   "fieldtype": "Date",
-   "label": "Policy Start Date"
-  },
-  {
-   "fieldname": "insurance_end_date",
-   "fieldtype": "Date",
-   "label": "Policy End Date"
-  },
-  {
    "fieldname": "insurance_location",
-   "fieldtype": "Data",
-   "label": "Location / Covered Units"
+   "fieldtype": "Link",
+   "label": "Location / Covered Units",
+   "options": "Compliance Project"
   },
   {
    "fieldname": "insurance_status",

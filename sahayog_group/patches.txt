@@ -45,3 +45,4 @@ sahayog_group.patches.set_employee_create_user_default
 sahayog_group.patches.grant_designation_select_permission
 sahayog_group.patches.seed_insurers
 sahayog_group.patches.setup_rent_state_gst_accounts
+sahayog_group.patches.add_finacle_sync_fields_to_payment_entry

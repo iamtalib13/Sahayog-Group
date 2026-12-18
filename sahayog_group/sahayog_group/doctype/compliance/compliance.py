@@ -478,8 +478,6 @@ def create_request(compliance_doc, start_date, due_date, previous_record=None):
         req.insurance_policy_no = compliance_doc.insurance_policy_no
         req.sum_insured = compliance_doc.sum_insured
         req.insurance_premium = compliance_doc.insurance_premium
-        req.insurance_start_date = compliance_doc.insurance_start_date
-        req.insurance_end_date = compliance_doc.insurance_end_date
         req.insurance_location = compliance_doc.insurance_location
         req.insurance_status = compliance_doc.insurance_status
         req.insurance_remarks = compliance_doc.insurance_remarks
@@ -966,4 +964,20 @@ def get_landlord_payment_history_html(compliance_name=None):
         "</table>"
         "</div>"
         "</div>"
+    )
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_insurance_locations(doctype, txt, searchfield, start, page_len, filters):
+    """Return Compliance Project rows showing only the project name (no company/extra details)."""
+    return frappe.db.sql(
+        """
+        SELECT name, project
+        FROM `tabCompliance Project`
+        WHERE (project LIKE %(txt)s OR name LIKE %(txt)s)
+        ORDER BY project ASC
+        LIMIT %(page_len)s OFFSET %(start)s
+        """,
+        {"txt": f"%{txt}%", "start": start, "page_len": page_len},
     )

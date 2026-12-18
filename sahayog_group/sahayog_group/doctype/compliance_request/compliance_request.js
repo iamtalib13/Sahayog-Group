@@ -171,7 +171,14 @@ frappe.ui.form.on("Compliance Request", {
 
 		if (is_owner) {
 			if (["Draft", "Upcoming", "Action Required"].includes(s)) simple("Start Work", true);
-			if (s === "In Progress") simple("Submit Application", true);
+			// Add the primary Request Closure before any More Actions item so
+			// the toolbar order is Request Closure -> More Actions — Frappe
+			// appends buttons/groups to the toolbar in addition order.
+			const closure_is_primary =
+				working.includes(s) &&
+				(s === "In Progress" || s === "Awaiting Authority / Third Party");
+			if (closure_is_primary) simple("Request Closure", true);
+			if (s === "In Progress") simple("Submit Application", false, MORE_ACTIONS);
 			if (s === "Application Submitted") simple("Mark Awaiting Authority", true);
 			if (working.includes(s) || ["Blocked / At Risk", "Overdue", "Upcoming", "Action Required", "Exception Approved"].includes(s)) {
 				asking("Request Exception", [
@@ -181,8 +188,7 @@ frappe.ui.form.on("Compliance Request", {
 				], false, MORE_ACTIONS);
 			}
 			if (working.includes(s)) {
-				const closure_is_primary = s === "Awaiting Authority / Third Party";
-				simple("Request Closure", closure_is_primary, closure_is_primary ? null : MORE_ACTIONS);
+				if (!closure_is_primary) simple("Request Closure", false, MORE_ACTIONS);
 				asking("Mark Blocked", [
 					{ fieldname: "blocker", fieldtype: "Small Text", label: __("Blocker"), reqd: 1 },
 					{ fieldname: "next_action", fieldtype: "Small Text", label: __("Next Action (mitigation plan)"), reqd: 1 },
@@ -298,7 +304,16 @@ function render_status_stepper(frm) {
 		`<span title="${frappe.utils.escape_html(step.title)}" style="display:inline-block;padding:2px 6px;border-radius:999px;font-size:11px;white-space:nowrap;${styles[state]}">${state === "done" ? "✓ " : ""}${frappe.utils.escape_html(step.label)}</span>`;
 
 	const pills = steps
-		.map((step, i) => pill(step, i < current ? "done" : i === current ? "current" : "next"))
+		.map((step, i) =>
+			pill(
+				step,
+				i < current || (i === current && s === "Closed / Completed")
+					? "done"
+					: i === current
+						? "current"
+						: "next"
+			)
+		)
 		.join(`<span style="color:#9aa7b4;padding:0 2px;">›</span>`);
 	const badge_html = badge
 		? ` <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;background:${badge.color};">${frappe.utils.escape_html(badge.text)}</span>`

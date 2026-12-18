@@ -12,6 +12,9 @@
   "project_head",
   "go_live_status",
   "go_live_date",
+  "go_live_override_reason",
+  "go_live_requested_by",
+  "go_live_requested_on",
   "planned_opening_date",
   "place",
   "is_active",
@@ -27,6 +30,26 @@
    "fieldtype": "Date",
    "label": "Go Live Date",
    "mandatory_depends_on": "eval:doc.go_live_status==\"Live\""
+  },
+  {
+   "depends_on": "eval:doc.go_live_status==\"Live\" || doc.go_live_override_reason",
+   "description": "Required (min 20 chars) if going Live with pending non-critical compliances.",
+   "fieldname": "go_live_override_reason",
+   "fieldtype": "Small Text",
+   "label": "Go Live Override Reason"
+  },
+  {
+   "fieldname": "go_live_requested_by",
+   "fieldtype": "Link",
+   "label": "Go Live Requested By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "go_live_requested_on",
+   "fieldtype": "Datetime",
+   "label": "Go Live Requested On",
+   "read_only": 1
   },
   {
    "default": "1",

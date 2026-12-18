@@ -122,8 +122,6 @@ def _get_compliance_rule_and_assignments(compliance_name):
             rule["insurance_policy_no"] = master.get("insurance_policy_no")
             rule["sum_insured"] = master.get("sum_insured")
             rule["insurance_premium"] = master.get("insurance_premium")
-            rule["insurance_start_date"] = master.get("insurance_start_date")
-            rule["insurance_end_date"] = master.get("insurance_end_date")
             rule["insurance_location"] = master.get("insurance_location")
             rule["insurance_status"] = master.get("insurance_status")
             rule["insurance_remarks"] = master.get("insurance_remarks")

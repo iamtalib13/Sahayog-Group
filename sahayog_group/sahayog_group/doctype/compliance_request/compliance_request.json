@@ -85,8 +85,6 @@
   "sum_insured",
   "insurance_premium",
   "cb_insurance_1",
-  "insurance_start_date",
-  "insurance_end_date",
   "insurance_location",
   "insurance_status",
   "insurance_remarks",
@@ -941,8 +939,9 @@
   },
   {
    "fieldname": "insurer",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "Insurer",
+   "options": "Insurer",
    "read_only": 1
   },
   {
@@ -968,21 +967,10 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "insurance_start_date",
-   "fieldtype": "Date",
-   "label": "Policy Start Date",
-   "read_only": 1
-  },
-  {
-   "fieldname": "insurance_end_date",
-   "fieldtype": "Date",
-   "label": "Policy End Date",
-   "read_only": 1
-  },
-  {
    "fieldname": "insurance_location",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "label": "Location / Covered Units",
+   "options": "Compliance Project",
    "read_only": 1
   },
   {

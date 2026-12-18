@@ -57,6 +57,24 @@ frappe.ui.form.on("Compliance", {
 				filters: { role: "", company: frm.doc.company || "" },
 			};
 		});
+
+		frm.set_query("insurance_location", () => {
+			return {
+				query: "sahayog_group.sahayog_group.doctype.compliance.compliance.get_insurance_locations",
+			};
+		});
+
+		if (!document.getElementById("insurance-location-clean-dropdown")) {
+			const style = document.createElement("style");
+			style.id = "insurance-location-clean-dropdown";
+			style.textContent = `
+				[data-fieldname="insurance_location"] .awesomplete [role="option"] br,
+				[data-fieldname="insurance_location"] .awesomplete [role="option"] .small {
+					display: none;
+				}
+			`;
+			document.head.appendChild(style);
+		}
 	},
 
 	company(frm) {

@@ -660,3 +660,45 @@ def cancel_rent_split_journal_entry(doc, method=None):
 		je = frappe.get_doc("Journal Entry", je_name)
 		je.flags.ignore_permissions = True
 		je.cancel()
+
+
+@frappe.whitelist()
+def build_finacle_legs(payment_entry_name):
+	"""Build balanced multi-leg Finacle transaction payload for a Rent Payment Entry."""
+	pe = frappe.get_doc("Payment Entry", payment_entry_name)
+	gl = get_rent_gl_mapping(pe.company, pe.cost_center)
+	gross = flt(pe.get("rent_gross_amount"))
+	gst = flt(pe.get("rent_gst_amount"))
+	tds = flt(pe.get("rent_tds_amount"))
+	net = flt(pe.get("rent_net_payable"))
+	rcm = round(gross * 0.18, 2) if not pe.get("rent_gst_applicable") else 0.0
+
+	month_label = (pe.get("rent_month") or "").upper()[:3]
+	ll_acc = frappe.db.get_value(
+		"Compliance Landlord Item",
+		{"parent": pe.compliance, "supplier": pe.party},
+		["sahayog_account_no", "bank_account_no", "ifsc_code"],
+		as_dict=True,
+	) or {}
+	party_foracid = (
+		ll_acc.get("sahayog_account_no")
+		if pe.get("rent_payment_mode") == "Sahayog Savings Account"
+		else ll_acc.get("bank_account_no")
+	)
+
+	legs = []
+	if gross > 0:
+		legs.append({"foracid": gl.get("office_rent_gl"), "sol_id": gl.get("sol_id"), "part_tran_type": "D", "amount": gross, "particulars": f"BEING RENT PAID FOR {month_label} MONTH"})
+	if gst > 0:
+		legs.append({"foracid": gl.get("gst_gl"), "sol_id": (gl.get("gst_gl") or "")[:4], "part_tran_type": "D", "amount": gst, "particulars": f"GST INPUT ON RENT {month_label}"})
+	if rcm > 0:
+		legs.append({"foracid": gl.get("gst_gl"), "sol_id": (gl.get("gst_gl") or "")[:4], "part_tran_type": "D", "amount": rcm, "particulars": f"RCM INPUT ON RENT {month_label}"})
+		legs.append({"foracid": gl.get("rcm_gl"), "sol_id": (gl.get("rcm_gl") or "")[:4], "part_tran_type": "C", "amount": rcm, "particulars": f"RCM ON RENT FROM {pe.party}"[:30]})
+	if tds > 0:
+		legs.append({"foracid": gl.get("tds_gl"), "sol_id": (gl.get("tds_gl") or "")[:4], "part_tran_type": "C", "amount": tds, "particulars": f"TDS DEDUCTED FROM {pe.party}"[:30]})
+	if net > 0:
+		legs.append({"foracid": party_foracid, "sol_id": gl.get("sol_id"), "part_tran_type": "C", "amount": net, "payment_mode": pe.get("rent_payment_mode"), "ifsc_code": ll_acc.get("ifsc_code"), "particulars": f"BEING RENT PAID FOR {month_label} MONTH"})
+
+	total_dr = round(sum(l["amount"] for l in legs if l["part_tran_type"] == "D"), 2)
+	total_cr = round(sum(l["amount"] for l in legs if l["part_tran_type"] == "C"), 2)
+	return {"payment_entry": pe.name, "balanced": total_dr == total_cr, "total_dr": total_dr, "total_cr": total_cr, "legs": legs}
