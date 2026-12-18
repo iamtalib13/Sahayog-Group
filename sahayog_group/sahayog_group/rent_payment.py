@@ -594,6 +594,7 @@ def post_rent_split_journal_entry(doc, method=None):
 	gst = flt(doc.get("rent_gst_amount"))
 	tds = flt(doc.get("rent_tds_amount"))
 	net = flt(doc.get("rent_net_payable"))
+	rcm = round(gross * 0.18, 2) if not doc.get("rent_gst_applicable") else 0.0
 
 	accounts = []
 	if gross > 0 and gl.get("office_rent_account"):
@@ -606,6 +607,17 @@ def post_rent_split_journal_entry(doc, method=None):
 		accounts.append({
 			"account": gl["gst_account"],
 			"debit_in_account_currency": gst,
+			"cost_center": doc.cost_center,
+		})
+	if rcm > 0 and gl.get("gst_account") and gl.get("rcm_account"):
+		accounts.append({
+			"account": gl["gst_account"],
+			"debit_in_account_currency": rcm,
+			"cost_center": doc.cost_center,
+		})
+		accounts.append({
+			"account": gl["rcm_account"],
+			"credit_in_account_currency": rcm,
 			"cost_center": doc.cost_center,
 		})
 	if tds > 0 and gl.get("tds_account"):
