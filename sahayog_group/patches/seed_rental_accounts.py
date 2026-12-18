@@ -12,6 +12,7 @@ def execute():
 	accounts = [
 		{
 			"account_name": "Rent Account",
+			"account_number": "01790010007",
 			"parent_account": f"Indirect Expenses - {company_abbr}",
 			"account_type": "Expense Account",
 			"root_type": "Expense",
@@ -21,6 +22,7 @@ def execute():
 			"parent_account": f"Tax Assets - {company_abbr}",
 			"account_type": "Tax",
 			"root_type": "Asset",
+			"is_group": 1,
 		},
 		{
 			"account_name": "RCM Payable on Rent",
@@ -43,11 +45,12 @@ def execute():
 				{
 					"doctype": "Account",
 					"account_name": acc["account_name"],
+					"account_number": acc.get("account_number"),
 					"company": company_name,
 					"parent_account": acc["parent_account"],
 					"account_type": acc.get("account_type"),
 					"root_type": acc.get("root_type"),
-					"is_group": 0,
+					"is_group": acc.get("is_group", 0),
 				}
 			)
 			doc.insert(ignore_permissions=True)

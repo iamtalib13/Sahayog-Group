@@ -532,3 +532,47 @@ def ensure_payment_entry_status_indicators():
 			"parentfield": "states",
 		}).db_insert()
 	frappe.clear_cache(doctype="Payment Entry")
+
+
+def _account_number(account_name):
+	return frappe.db.get_value("Account", account_name, "account_number") if account_name else None
+
+
+def get_rent_gl_mapping(company, cost_center=None, state=None):
+	"""Return Finacle GL codes and ERPNext Accounts for Rent, GST (state-wise), TDS, and RCM."""
+	comp_doc = frappe.get_cached_doc("Company", company)
+	sol_id = None
+	if cost_center:
+		cc = frappe.db.get_value(
+			"Cost Center", cost_center, ["cost_center_number", "custom_state"], as_dict=True
+		)
+		if cc:
+			sol_id = cc.get("cost_center_number")
+			state = state or cc.get("custom_state")
+
+	rent_account = comp_doc.get("custom_rent_account")
+	rent_suffix = _account_number(rent_account)
+	office_rent_gl = f"{sol_id}{rent_suffix}" if (sol_id and rent_suffix) else rent_suffix
+
+	gst_account = comp_doc.get("custom_gst_account")
+	if state:
+		state_norm = state.strip().lower()
+		for row in comp_doc.get("custom_state_gst_accounts") or []:
+			if (row.state or "").strip().lower() == state_norm:
+				gst_account = row.gst_account
+				break
+
+	tds_account = comp_doc.get("custom_tds_account")
+	rcm_account = comp_doc.get("custom_rcm_account")
+	return {
+		"sol_id": sol_id,
+		"state": state,
+		"office_rent_account": rent_account,
+		"office_rent_gl": office_rent_gl,
+		"gst_account": gst_account,
+		"gst_gl": _account_number(gst_account),
+		"tds_account": tds_account,
+		"tds_gl": _account_number(tds_account),
+		"rcm_account": rcm_account,
+		"rcm_gl": _account_number(rcm_account),
+	}
