@@ -302,6 +302,8 @@ doc_events = {
 			"sahayog_group.sahayog_group.rent_landlord_validation.validate_payment_entry_compliance_landlord",
 			"sahayog_group.sahayog_group.rent_payment.validate_rent_payment_on_submit",
 		],
+		"on_submit": "sahayog_group.sahayog_group.rent_payment.post_rent_split_journal_entry",
+		"on_cancel": "sahayog_group.sahayog_group.rent_payment.cancel_rent_split_journal_entry",
 	},
 }
 

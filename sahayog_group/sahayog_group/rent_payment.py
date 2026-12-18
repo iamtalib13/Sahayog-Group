@@ -576,3 +576,75 @@ def get_rent_gl_mapping(company, cost_center=None, state=None):
 		"rcm_account": rcm_account,
 		"rcm_gl": _account_number(rcm_account),
 	}
+
+
+def post_rent_split_journal_entry(doc, method=None):
+	"""Create and submit split GL Journal Entry (Rent, State GST, TDS, Landlord Payable) on Rent Payment Entry submit."""
+	if not doc.get("compliance") or flt(doc.get("rent_gross_amount")) <= 0:
+		return
+	if not frappe.db.get_value("Compliance", doc.compliance, "is_rent"):
+		return
+
+	je_ref = f"RENT-JE:{doc.name}"
+	if frappe.db.exists("Journal Entry", {"cheque_no": je_ref, "docstatus": 1}):
+		return
+
+	gl = get_rent_gl_mapping(doc.company, doc.cost_center)
+	gross = flt(doc.get("rent_gross_amount"))
+	gst = flt(doc.get("rent_gst_amount"))
+	tds = flt(doc.get("rent_tds_amount"))
+	net = flt(doc.get("rent_net_payable"))
+
+	accounts = []
+	if gross > 0 and gl.get("office_rent_account"):
+		accounts.append({
+			"account": gl["office_rent_account"],
+			"debit_in_account_currency": gross,
+			"cost_center": doc.cost_center,
+		})
+	if gst > 0 and gl.get("gst_account"):
+		accounts.append({
+			"account": gl["gst_account"],
+			"debit_in_account_currency": gst,
+			"cost_center": doc.cost_center,
+		})
+	if tds > 0 and gl.get("tds_account"):
+		accounts.append({
+			"account": gl["tds_account"],
+			"credit_in_account_currency": tds,
+			"cost_center": doc.cost_center,
+		})
+	if net > 0 and doc.paid_to:
+		accounts.append({
+			"account": doc.paid_to,
+			"party_type": doc.party_type,
+			"party": doc.party,
+			"credit_in_account_currency": net,
+			"cost_center": doc.cost_center,
+		})
+
+	if not accounts:
+		return
+
+	je = frappe.get_doc({
+		"doctype": "Journal Entry",
+		"voucher_type": "Journal Entry",
+		"company": doc.company,
+		"posting_date": doc.posting_date,
+		"cheque_no": je_ref,
+		"cheque_date": doc.posting_date,
+		"user_remark": f"Rent GL Split for {doc.name} ({doc.compliance}) | {doc.party}",
+		"accounts": accounts,
+	})
+	je.flags.ignore_permissions = True
+	je.insert(ignore_permissions=True)
+	je.submit()
+
+
+def cancel_rent_split_journal_entry(doc, method=None):
+	"""Cancel linked split GL Journal Entry when Rent Payment Entry is cancelled."""
+	je_ref = f"RENT-JE:{doc.name}"
+	for je_name in frappe.get_all("Journal Entry", filters={"cheque_no": je_ref, "docstatus": 1}, pluck="name"):
+		je = frappe.get_doc("Journal Entry", je_name)
+		je.flags.ignore_permissions = True
+		je.cancel()
