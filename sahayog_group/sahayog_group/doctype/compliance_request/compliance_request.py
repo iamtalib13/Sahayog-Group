@@ -125,6 +125,15 @@ def _get_compliance_rule_and_assignments(compliance_name):
             rule["insurance_location"] = master.get("insurance_location")
             rule["insurance_status"] = master.get("insurance_status")
             rule["insurance_remarks"] = master.get("insurance_remarks")
+        if master.get("is_gst"):
+            rule["gstin"] = master.get("gstin")
+            rule["gst_legal_name"] = master.get("gst_legal_name")
+            rule["gst_trade_name"] = master.get("gst_trade_name")
+            rule["gst_registration_type"] = master.get("gst_registration_type")
+            rule["gst_state"] = master.get("gst_state")
+            rule["gst_principal_place"] = master.get("gst_principal_place")
+            rule["gst_status"] = master.get("gst_status")
+            rule["gst_remarks"] = master.get("gst_remarks")
         if master.get("is_vehicle"):
             rule["vehicle_name"] = master.get("vehicle_name")
             rule["vehicle_category"] = master.get("vehicle_category")

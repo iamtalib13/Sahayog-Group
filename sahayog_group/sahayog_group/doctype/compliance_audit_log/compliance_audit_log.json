@@ -1,6 +1,8 @@
 {
  "actions": [],
- "creation": "2026-11-17 00:00:00.000000",
+ "autoname": "CAL-.#####",
+ "creation": "2026-12-15 11:06:16.569472",
+ "description": "Append-only audit trail (BRD FR-14)",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -22,28 +24,28 @@
   {
    "fieldname": "event_type",
    "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Event Type",
    "options": "Record Created\nStatus Changed\nClosure Requested\nClosure Blocked\nAction Blocked\nClosure Rejected\nClosed\nReopened\nReassigned\nDue Date Change Proposed\nDue Date Changed\nDue Date Approved\nDue Date Rejected\nEvidence Uploaded\nEvidence Replaced\nEvidence Removed\nEvidence Accessed\nEscalated\nException Requested\nException Approved\nException Rejected\nException Expired\nMaster Changed\nMaster Approved\nProject Went Live\nOwner Deactivated",
    "read_only": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1,
    "reqd": 1
   },
   {
    "fieldname": "event_time",
    "fieldtype": "Datetime",
+   "in_list_view": 1,
    "label": "Event Time",
-   "read_only": 1,
-   "in_list_view": 1
+   "read_only": 1
   },
   {
    "fieldname": "user",
    "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "User",
    "options": "User",
-   "read_only": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "read_only": 1
   },
   {
    "fieldname": "cb1",
@@ -52,10 +54,10 @@
   {
    "fieldname": "compliance_request",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Compliance Request",
    "options": "Compliance Request",
-   "read_only": 1,
-   "in_standard_filter": 1
+   "read_only": 1
   },
   {
    "fieldname": "reference_doctype",
@@ -104,110 +106,26 @@
    "read_only": 1
   }
  ],
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-17 00:00:00.000000",
+ "modified": "2026-12-19 12:39:48.943110",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Audit Log",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
-   "role": "System Manager",
+   "export": 1,
+   "print": 1,
    "read": 1,
    "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Master",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Chairman",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Executive",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Viewer",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Coordinator",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Operations Head",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Auditor",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Facility Head",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Department Head",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Project Head",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance User",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
-  },
-  {
-   "role": "Compliance Checker",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1
+   "role": "System Manager"
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
- "autoname": "CAL-.#####",
- "title_field": "event_type",
- "description": "Append-only audit trail (BRD FR-14)"
+ "title_field": "event_type"
 }
-

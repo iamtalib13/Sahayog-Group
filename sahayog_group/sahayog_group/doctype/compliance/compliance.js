@@ -13,6 +13,29 @@ frappe.ui.form.on("Compliance", {
 			};
 		});
 
+		// Category options by the logged-in user's company, same rule as the
+		// Add Compliance dialog: Multistate employees don't get the hospital
+		// type categories (Doctor License/Vehicle/Insurance/GST) and hospital
+		// employees don't get Rent & Lease. Generic categories (Licence, Fire
+		// Safety, ...) stay available to everyone; users with no/both
+		// companies (e.g. Administrator) are unrestricted.
+		frm.set_query("category", () => {
+			const excluded = frm._category_exclude_titles || [];
+			return { filters: excluded.length ? { category: ["not in", excluded] } : {} };
+		});
+		frappe.call({
+			method: "sahayog_group.sahayog_group.doctype.compliance.compliance.get_my_compliance_companies",
+			callback(r) {
+				const companies = (r && r.message) || [];
+				if (!companies.length) return;
+				frm._category_exclude_titles = Object.entries(COMPLIANCE_TYPE_MAP)
+					.filter(([, cfg]) => !companies.includes(cfg.flag === "is_rent"
+						? "Sahayog Multistate Credit Co-op Society Pvt Ltd."
+						: "Sahayog Super Multispecialty Hospital"))
+					.map(([title]) => title);
+			},
+		});
+
 		frm.set_query("landlord_name", "landlords", () => {
 			return {
 				filters: {
@@ -171,6 +194,22 @@ frappe.ui.form.on("Compliance", {
 	is_insurance(frm) {
 		if (frm._syncing_type) return;
 		handle_type_checkbox(frm, "is_insurance", "Insurance", "Agreement");
+	},
+
+	is_gst(frm) {
+		if (frm._syncing_type) return;
+		handle_type_checkbox(frm, "is_gst", "GST", "Licence");
+	},
+
+	gstin(frm) {
+		const gstin = String(frm.doc.gstin || "").toUpperCase();
+		if (gstin !== (frm.doc.gstin || "")) {
+			frm.set_value("gstin", gstin);
+		}
+		const error = gstin ? gstin_validation_error(gstin) : "";
+		if (error) {
+			frappe.show_alert({ message: error, indicator: "red" }, 7);
+		}
 	},
 
 	category(frm) {
@@ -1084,6 +1123,30 @@ function open_create_landlord_dialog(frm) {
 	d.$wrapper.find(".modal-dialog").addClass("modal-xl").css("max-width", "950px");
 }
 
+// Mirror of get_gstin_error in compliance.py — keep both in sync.
+function gstin_validation_error(gstin) {
+	if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+		return __("GSTIN must be 15 characters: 2-digit state code, 10-character PAN, entity code, Z, checksum digit (e.g. 27AAPFU0939F1ZV).");
+	}
+	const state_code = parseInt(gstin.slice(0, 2), 10);
+	if (state_code < 1 || state_code > 38) {
+		return __("GSTIN state code {0} is not a valid State/UT code.", [gstin.slice(0, 2)]);
+	}
+	if (!"ABCFGHJLPT".includes(gstin[5])) {
+		return __("GSTIN PAN entity type '{0}' is invalid (4th PAN character).", [gstin[5]]);
+	}
+	const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	let total = 0;
+	gstin.slice(0, 14).split("").forEach((ch, i) => {
+		const product = chars.indexOf(ch) * (i % 2 === 0 ? 1 : 2);
+		total += Math.floor(product / 36) + (product % 36);
+	});
+	if (gstin[14] !== chars[(36 - (total % 36)) % 36]) {
+		return __("GSTIN checksum digit is invalid. Please re-check the GSTIN.");
+	}
+	return "";
+}
+
 function calculate_period_duration_months(frm) {
 	if (frm.doc.start_date && frm.doc.end_date) {
 		const s = frappe.datetime.str_to_obj(frm.doc.start_date);
@@ -1294,6 +1357,7 @@ const COMPLIANCE_TYPE_MAP = {
 	"Doctor License": { flag: "is_doctor", obligation_type: "Agreement" },
 	"Vehicle": { flag: "is_vehicle", obligation_type: "Licence" },
 	"Insurance": { flag: "is_insurance", obligation_type: "Agreement" },
+	"GST": { flag: "is_gst", obligation_type: "Licence" },
 };
 
 function handle_type_checkbox(frm, active_flag, target_category, default_obligation) {
@@ -1303,7 +1367,7 @@ function handle_type_checkbox(frm, active_flag, target_category, default_obligat
 		frm._syncing_type = true;
 		try {
 			if (frm.doc[active_flag]) {
-				["is_rent", "is_doctor", "is_vehicle", "is_insurance"].forEach((f) => {
+				["is_rent", "is_doctor", "is_vehicle", "is_insurance", "is_gst"].forEach((f) => {
 					if (f !== active_flag && frm.doc[f]) frm.set_value(f, 0);
 				});
 				if (category_name) frm.set_value("category", category_name);
@@ -1340,7 +1404,7 @@ function sync_type_from_category(frm) {
 		const match = COMPLIANCE_TYPE_MAP[category_title];
 		frm._syncing_type = true;
 		try {
-			["is_rent", "is_doctor", "is_vehicle", "is_insurance"].forEach((f) => {
+			["is_rent", "is_doctor", "is_vehicle", "is_insurance", "is_gst"].forEach((f) => {
 				const should_check = match ? match.flag === f : 0;
 				if (cint(frm.doc[f]) !== (should_check ? 1 : 0)) {
 					frm.set_value(f, should_check ? 1 : 0);

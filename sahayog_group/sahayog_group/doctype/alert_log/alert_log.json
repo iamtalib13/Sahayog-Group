@@ -148,7 +148,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 13:48:20.173919",
+ "modified": "2026-12-19 11:51:15.431125",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Alert Log",
@@ -173,6 +173,15 @@
    "read": 1,
    "report": 1,
    "role": "Compliance Master"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Rent Master",
+   "share": 1
   }
  ],
  "row_format": "Dynamic",

@@ -88,6 +88,16 @@
   "insurance_location",
   "insurance_status",
   "insurance_remarks",
+  "gst_details_section",
+  "gstin",
+  "gst_legal_name",
+  "gst_trade_name",
+  "gst_registration_type",
+  "gst_state",
+  "cb_gst_1",
+  "gst_principal_place",
+  "gst_status",
+  "gst_remarks",
   "applicability_section",
   "applicability_reviewer",
   "cb_applicability",
@@ -987,6 +997,66 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.gstin || doc.gst_legal_name || doc.gst_registration_type",
+   "fieldname": "gst_details_section",
+   "fieldtype": "Section Break",
+   "label": "GST Details"
+  },
+  {
+   "fieldname": "gstin",
+   "fieldtype": "Data",
+   "label": "GSTIN",
+   "length": 15,
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_legal_name",
+   "fieldtype": "Data",
+   "label": "Legal Name (as per GST Registration)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_trade_name",
+   "fieldtype": "Data",
+   "label": "Trade Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_registration_type",
+   "fieldtype": "Data",
+   "label": "Registration Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_state",
+   "fieldtype": "Data",
+   "label": "State of Registration",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_gst_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gst_principal_place",
+   "fieldtype": "Small Text",
+   "label": "Principal Place of Business",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_status",
+   "fieldtype": "Select",
+   "label": "GST Registration Status",
+   "options": "\nActive\nSuspended\nCancelled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_remarks",
+   "fieldtype": "Small Text",
+   "label": "GST Remarks",
+   "read_only": 1
+  },
+  {
    "fieldname": "section_break_eeqq",
    "fieldtype": "Section Break"
   }
@@ -995,7 +1065,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-16 16:28:34.849445",
+ "modified": "2026-12-19 15:18:05.563686",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Request",
@@ -1027,41 +1097,6 @@
    "write": 1
   },
   {
-   "create": 1,
-   "email": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Coordinator",
-   "write": 1
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Operations Head",
-   "write": 1
-  },
-  {
-   "create": 1,
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Facility Head",
-   "write": 1
-  },
-  {
-   "create": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Department Head",
-   "write": 1
-  },
-  {
    "print": 1,
    "read": 1,
    "report": 1,
@@ -1069,38 +1104,6 @@
    "write": 1
   },
   {
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Checker"
-  },
-  {
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Project Head"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Chairman"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Executive"
-  },
-  {
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Auditor"
-  },
-  {
    "permlevel": 1,
    "read": 1,
    "role": "System Manager",
@@ -1115,55 +1118,7 @@
   {
    "permlevel": 1,
    "read": 1,
-   "role": "Compliance Coordinator",
-   "write": 1
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Facility Head",
-   "write": 1
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Department Head",
-   "write": 1
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Chairman"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Executive"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Operations Head"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
    "role": "Compliance User"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Checker"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Auditor"
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Compliance Project Head"
   },
   {
    "permlevel": 2,
@@ -1180,55 +1135,31 @@
   {
    "permlevel": 2,
    "read": 1,
-   "role": "Compliance Coordinator",
-   "write": 1
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Compliance Facility Head",
-   "write": 1
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Department Head",
-   "write": 1
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Compliance Chairman"
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Compliance Executive"
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Compliance Operations Head"
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
    "role": "Compliance User"
   },
   {
-   "permlevel": 2,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
    "read": 1,
+   "report": 1,
+   "role": "Compliance Checker",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "write": 1,
    "role": "Compliance Checker"
   },
   {
    "permlevel": 2,
    "read": 1,
-   "role": "Compliance Auditor"
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
-   "role": "Compliance Project Head"
+   "write": 1,
+   "role": "Compliance Checker"
   }
  ],
  "row_format": "Dynamic",

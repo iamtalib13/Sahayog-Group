@@ -1,7 +1,7 @@
 {
  "actions": [],
  "autoname": "EFV-.#####",
- "creation": "2026-11-17 00:00:00",
+ "creation": "2026-12-15 11:06:16.616974",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -99,7 +99,7 @@
  ],
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 13:53:55.355263",
+ "modified": "2026-12-19 12:39:25.896147",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Evidence File Version",
@@ -112,13 +112,6 @@
    "read": 1,
    "report": 1,
    "role": "System Manager"
-  },
-  {
-   "export": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
-   "role": "Compliance Master"
   }
  ],
  "row_format": "Dynamic",

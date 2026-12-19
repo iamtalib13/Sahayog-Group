@@ -14,7 +14,7 @@ frappe.listview_settings["Compliance"] = {
 	primary_action() {
 		show_add_compliance_dialog();
 	},
-	add_fields: ["compliance_name", "risk_tier", "is_active", "department", "category", "is_rent", "is_doctor", "is_vehicle", "is_insurance"],
+	add_fields: ["compliance_name", "risk_tier", "is_active", "department", "category", "is_rent", "is_doctor", "is_vehicle", "is_insurance", "is_gst"],
 	formatters: {
 		risk_tier(val) {
 			const colors = {
@@ -40,6 +40,13 @@ frappe.listview_settings["Compliance"] = {
 				Expired: "red",
 				Cancelled: "red",
 				Pending: "orange",
+			});
+		},
+		gst_status(val) {
+			return _compliance_status_pill(val, {
+				Active: "green",
+				Suspended: "orange",
+				Cancelled: "red",
 			});
 		},
 		indemnity_status(val) {
@@ -119,6 +126,14 @@ const ADD_COMPLIANCE_TYPE_MAP = {
 		obligation_type: "Agreement",
 		company: "Sahayog Super Multispecialty Hospital",
 	},
+	is_gst: {
+		label: __("GST Licence"),
+		description: __("GST registration & returns"),
+		icon: "receipt",
+		category: "GST",
+		obligation_type: "Licence",
+		company: "Sahayog Super Multispecialty Hospital",
+	},
 };
 
 function _add_compliance_type_icon(icon_name) {
@@ -133,7 +148,26 @@ function _add_compliance_type_icon(icon_name) {
 }
 
 function show_add_compliance_dialog() {
-	const type_fields = ["is_rent", "is_doctor", "is_vehicle", "is_insurance"];
+	const all_types = ["is_rent", "is_doctor", "is_vehicle", "is_insurance", "is_gst"];
+	// Company-wise cards: an employee only sees the types of their own
+	// company (Multistate -> Rent only, Hospital -> Doctor/Vehicle/etc.).
+	// No Employee record (e.g. Administrator) -> all types.
+	frappe.call({
+		method: "sahayog_group.sahayog_group.doctype.compliance.compliance.get_my_compliance_companies",
+		callback(r) {
+			const companies = (r && r.message) || [];
+			const visible = companies.length
+				? all_types.filter((f) => companies.includes(ADD_COMPLIANCE_TYPE_MAP[f].company))
+				: [];
+			open_add_compliance_dialog(visible.length ? visible : all_types);
+		},
+		error() {
+			open_add_compliance_dialog(all_types);
+		},
+	});
+}
+
+function open_add_compliance_dialog(type_fields) {
 	let selected_type = null;
 
 	const cards_html = type_fields
@@ -154,7 +188,7 @@ function show_add_compliance_dialog() {
 		<style>
 			.sahayog-add-type-grid {
 				display: grid;
-				grid-template-columns: repeat(4, 1fr);
+				grid-template-columns: repeat(5, 1fr);
 				gap: 10px;
 				margin: 4px 0 8px;
 			}
@@ -257,13 +291,13 @@ function show_add_compliance_dialog() {
 					<p class="text-muted" style="margin-bottom: 10px;">${__(
 						"Select the compliance type. Click again to deselect — no selection means a normal compliance."
 					)}</p>
-					<div class="sahayog-add-type-grid">${cards_html}</div>`,
+					<div class="sahayog-add-type-grid" style="grid-template-columns: repeat(${type_fields.length}, 1fr); max-width: ${type_fields.length * 230}px; margin-left: auto; margin-right: auto;">${cards_html}</div>`,
 			},
 		],
 		primary_action_label: __("Create"),
 		primary_action() {
 			d.hide();
-			const defaults = { is_rent: 0, is_doctor: 0, is_vehicle: 0, is_insurance: 0 };
+			const defaults = { is_rent: 0, is_doctor: 0, is_vehicle: 0, is_insurance: 0, is_gst: 0 };
 			if (selected_type) {
 				defaults[selected_type] = 1;
 				const type = ADD_COMPLIANCE_TYPE_MAP[selected_type];

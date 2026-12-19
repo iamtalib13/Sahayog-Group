@@ -84,6 +84,10 @@
   },
   {
    "read": 1,
+   "role": "Rent Master"
+  },
+  {
+   "read": 1,
    "role": "Compliance Auditor"
   },
   {
@@ -108,7 +112,8 @@
   },
   {
    "role": "Compliance Checker",
-   "select": 1
+   "select": 1,
+   "read": 1
   },
   {
    "role": "Compliance Project Head",

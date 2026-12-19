@@ -1,4 +1,6 @@
 import json
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -16,7 +18,35 @@ COMPLIANCE_TYPE_FLAGS = {
     "is_doctor": {"category": "Doctor License", "obligation_type": "Agreement"},
     "is_vehicle": {"category": "Vehicle", "obligation_type": "Licence"},
     "is_insurance": {"category": "Insurance", "obligation_type": "Agreement"},
+    "is_gst": {"category": "GST", "obligation_type": "Licence"},
 }
+
+GSTIN_RE = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
+GSTIN_STATE_CODES = {f"{code:02d}" for code in range(1, 39)}
+# 4th character of the PAN embedded in a GSTIN: entity type of the taxpayer.
+GSTIN_PAN_ENTITY_TYPES = set("ABCFGHJLPT")
+GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def gstin_checksum_char(first14):
+    total = 0
+    for i, ch in enumerate(first14):
+        product = GSTIN_CHARS.index(ch) * (1 if i % 2 == 0 else 2)
+        total += product // 36 + product % 36
+    return GSTIN_CHARS[(36 - total % 36) % 36]
+
+
+def get_gstin_error(gstin):
+    """Return a specific GSTIN error, or None when valid. Mirrors gstin_validation_error in compliance.js."""
+    if not GSTIN_RE.match(gstin or ""):
+        return _("GSTIN must be 15 characters: 2-digit state code, 10-character PAN, entity code, Z, checksum digit (e.g. 27AAPFU0939F1ZV).")
+    if gstin[:2] not in GSTIN_STATE_CODES:
+        return _("GSTIN state code {0} is not a valid State/UT code.").format(gstin[:2])
+    if gstin[5] not in GSTIN_PAN_ENTITY_TYPES:
+        return _("GSTIN PAN entity type '{0}' is invalid (4th PAN character).").format(gstin[5])
+    if gstin[14] != gstin_checksum_char(gstin[:14]):
+        return _("GSTIN checksum digit is invalid. Please re-check the GSTIN.")
+    return None
 
 TYPE_MANAGED_OBLIGATION_TYPES = {"Agreement", "Licence"}
 
@@ -26,6 +56,12 @@ def get_user_employee_companies(user):
     if not user or not frappe.db.exists("DocType", "Employee"):
         return []
     return [c for c in frappe.get_all("Employee", filters={"user_id": user}, pluck="company") if c]
+
+
+@frappe.whitelist()
+def get_my_compliance_companies():
+    """Companies of the logged-in user, used to filter Add Compliance dialog cards and Category options."""
+    return get_user_employee_companies(frappe.session.user)
 
 
 def validate_user_belongs_to_company(user, company, label):
@@ -126,7 +162,7 @@ class Compliance(Document):
         active = self.get_active_compliance_types()
         if len(active) > 1:
             frappe.throw(
-                _("Only one of Is Rent & Lease, Is Doctor / Consultant, Is Vehicle or Is Insurance can be selected."),
+                _("Only one of Is Rent & Lease, Is Doctor / Consultant, Is Vehicle, Is Insurance or Is GST can be selected."),
                 title=_("Compliance Type"),
             )
 
@@ -173,6 +209,41 @@ class Compliance(Document):
                 frappe.throw(
                     _("Registration No. is required when Is Vehicle is selected."),
                     title=_("Vehicle Details"),
+                )
+        if self.is_gst:
+            self.gstin = (self.gstin or "").strip().upper()
+            if not self.gstin:
+                frappe.throw(
+                    _("GSTIN is required when Is GST is selected."),
+                    title=_("GST Details"),
+                )
+            error = get_gstin_error(self.gstin)
+            if error:
+                frappe.throw(error, title=_("GST Details"))
+            dup_filters = {"gstin": self.gstin, "name": ["!=", self.name or ""]}
+            if self.company:
+                dup_filters["company"] = self.company
+            dup = frappe.db.exists("Compliance", dup_filters)
+            if dup:
+                frappe.throw(
+                    _("GSTIN {0} is already registered on Compliance {1} for this Company.").format(
+                        frappe.bold(self.gstin), frappe.bold(dup)
+                    ),
+                    title=_("GST Details"),
+                )
+            if (
+                self.get("start_date")
+                and self.get("end_date")
+                and getdate(self.end_date) < getdate(self.start_date)
+            ):
+                frappe.throw(
+                    _("Validity End / Expiry Date cannot be before Start / Effective Date."),
+                    title=_("GST Details"),
+                )
+            if self.get("gst_status") == "Cancelled" and not self.get("end_date"):
+                frappe.throw(
+                    _("Validity End / Expiry Date (cancellation date) is required when the GST status is Cancelled."),
+                    title=_("GST Details"),
                 )
 
     def validate_evidence_rules(self):
@@ -481,6 +552,16 @@ def create_request(compliance_doc, start_date, due_date, previous_record=None):
         req.insurance_location = compliance_doc.insurance_location
         req.insurance_status = compliance_doc.insurance_status
         req.insurance_remarks = compliance_doc.insurance_remarks
+    if compliance_doc.get("is_gst"):
+        req.gstin = compliance_doc.gstin
+        req.gst_legal_name = compliance_doc.gst_legal_name
+        req.gst_trade_name = compliance_doc.gst_trade_name
+        req.gst_registration_type = compliance_doc.gst_registration_type
+        req.gst_state = compliance_doc.gst_state
+        req.gst_principal_place = compliance_doc.gst_principal_place
+        req.gst_status = compliance_doc.gst_status
+        req.gst_remarks = compliance_doc.gst_remarks
+
     req.flags.ignore_permissions = True
     req.insert()
     return req

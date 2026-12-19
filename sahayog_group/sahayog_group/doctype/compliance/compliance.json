@@ -15,6 +15,8 @@
   "is_vehicle",
   "column_break_insurance",
   "is_insurance",
+  "column_break_gst",
+  "is_gst",
   "compliance_details_section",
   "compliance_name",
   "category",
@@ -151,6 +153,17 @@
   "insurance_remarks",
   "insurance_sections_sb",
   "insurance_sections",
+  "gst_details_tab",
+  "gst_info_section",
+  "gstin",
+  "gst_legal_name",
+  "gst_trade_name",
+  "gst_registration_type",
+  "gst_state",
+  "cb_gst_1",
+  "gst_principal_place",
+  "gst_status",
+  "gst_remarks",
   "schedule_tab",
   "schedule_section",
   "date_of_issue",
@@ -245,25 +258,25 @@
    "options": "Compliance Department"
   },
   {
-   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst",
    "fieldname": "issuing_authority",
    "fieldtype": "Data",
    "label": "Issuing Authority",
-   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance"
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst"
   },
   {
-   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst",
    "fieldname": "license_certificate_no",
    "fieldtype": "Data",
    "label": "License / Certificate No.",
-   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance"
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst"
   },
   {
-   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst",
    "fieldname": "custodian",
    "fieldtype": "Link",
    "label": "Custodian (Who Holds Custody)",
-   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst",
    "options": "User"
   },
   {
@@ -286,7 +299,7 @@
   },
   {
    "default": "0",
-   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst",
    "fieldname": "not_applicable",
    "fieldtype": "Check",
    "label": "Not Applicable"
@@ -356,6 +369,19 @@
    "fieldtype": "Check",
    "hidden": 1,
    "label": "Is Insurance"
+  },
+  {
+   "fieldname": "column_break_gst",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "default": "0",
+   "description": "Check if this compliance is a GST Registration (GSTIN, registration validity and returns).",
+   "fieldname": "is_gst",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is GST"
   },
   {
    "fieldname": "description_section",
@@ -967,6 +993,68 @@
    "options": "Insurance Policy Section"
   },
   {
+   "depends_on": "eval:doc.is_gst==1",
+   "fieldname": "gst_details_tab",
+   "fieldtype": "Tab Break",
+   "label": "GST Details"
+  },
+  {
+   "fieldname": "gst_info_section",
+   "fieldtype": "Section Break",
+   "label": "GST Registration Details"
+  },
+  {
+   "description": "15-character GSTIN (2-digit state code, 10-character PAN, entity code, Z and check digit).",
+   "fieldname": "gstin",
+   "fieldtype": "Data",
+   "label": "GSTIN",
+   "length": 15,
+   "mandatory_depends_on": "eval:doc.is_gst==1"
+  },
+  {
+   "fieldname": "gst_legal_name",
+   "fieldtype": "Data",
+   "label": "Legal Name (as per GST Registration)"
+  },
+  {
+   "fieldname": "gst_trade_name",
+   "fieldtype": "Data",
+   "label": "Trade Name"
+  },
+  {
+   "fieldname": "gst_registration_type",
+   "fieldtype": "Select",
+   "label": "Registration Type",
+   "options": "\nRegular\nComposition\nInput Service Distributor (ISD)\nNon-Resident\nUIN Holder"
+  },
+  {
+   "description": "State or Union Territory of GST registration (first 2 digits of GSTIN).",
+   "fieldname": "gst_state",
+   "fieldtype": "Data",
+   "label": "State of Registration"
+  },
+  {
+   "fieldname": "cb_gst_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gst_principal_place",
+   "fieldtype": "Small Text",
+   "label": "Principal Place of Business"
+  },
+  {
+   "fieldname": "gst_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "GST Registration Status",
+   "options": "\nActive\nSuspended\nCancelled"
+  },
+  {
+   "fieldname": "gst_remarks",
+   "fieldtype": "Small Text",
+   "label": "GST Remarks"
+  },
+  {
    "fieldname": "schedule_tab",
    "fieldtype": "Tab Break",
    "label": "Schedule"
@@ -977,11 +1065,11 @@
    "label": "Timeline & Recurrence"
   },
   {
-   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst",
    "fieldname": "date_of_issue",
    "fieldtype": "Date",
    "label": "Date of Issue",
-   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance"
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance && !doc.is_gst"
   },
   {
    "description": "Effective starting date of the compliance obligation or initial licence cycle.",
@@ -1279,6 +1367,34 @@
    "role": "Compliance Viewer",
    "share": 1,
    "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Rent Master",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Rent Checker"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "role": "Compliance Checker"
   }
  ],
  "row_format": "Dynamic",

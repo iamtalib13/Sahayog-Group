@@ -123,7 +123,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 13:47:15.397717",
+ "modified": "2026-12-19 12:52:47.724989",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Project",
@@ -153,6 +153,23 @@
    "role": "Compliance Master",
    "share": 1,
    "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Rent Master",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Compliance Checker",
+   "select": 1
   }
  ],
  "quick_entry": 1,

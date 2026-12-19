@@ -15,6 +15,8 @@ ROLES = [
     "Compliance Checker",           # Evidence Reviewer / Approver
     "Compliance Auditor",            # Auditor / Read-only Reviewer
     "Compliance Project Head",       # Project Head
+    "Rent Master",                   # Rent & Lease maker (Multistate company only, see permissions.py)
+    "Rent Checker",                  # Rent & Lease checker (Multistate company only, see permissions.py)
 ]
 
 # doctype -> [(field, role)]

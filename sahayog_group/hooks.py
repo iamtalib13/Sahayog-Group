@@ -272,20 +272,43 @@ scheduler_events = {
 
 # ---- Compliance: roles, scope and permissions ----
 permission_query_conditions = {
-	"Compliance Request": "sahayog_group.sahayog_group.permissions.request_conditions",
-	"Compliance": "sahayog_group.sahayog_group.permissions.compliance_conditions",
+	"Compliance Request": [
+		"sahayog_group.sahayog_group.permissions.request_conditions",
+		"sahayog_group.sahayog_group.permissions.company_conditions",
+	],
+	"Compliance": [
+		"sahayog_group.sahayog_group.permissions.compliance_conditions",
+		"sahayog_group.sahayog_group.permissions.company_conditions",
+	],
 	"Alert Log": "sahayog_group.sahayog_group.permissions.alert_log_conditions",
-	"Compliance Project": "sahayog_group.sahayog_group.permissions.project_conditions",
+	"Compliance Project": [
+		"sahayog_group.sahayog_group.permissions.project_conditions",
+		"sahayog_group.sahayog_group.permissions.company_conditions",
+	],
 	"Compliance Audit Log": "sahayog_group.sahayog_group.permissions.audit_log_conditions",
 	"Evidence File Version": "sahayog_group.sahayog_group.permissions.version_conditions",
+	"Compliance Category": "sahayog_group.sahayog_group.permissions.category_conditions",
+	"Compliance Department": "sahayog_group.sahayog_group.permissions.department_conditions",
 }
 
 has_permission = {
-	"Compliance Request": "sahayog_group.sahayog_group.permissions.has_permission",
-	"Compliance": "sahayog_group.sahayog_group.permissions.has_permission",
-	"Compliance Project": "sahayog_group.sahayog_group.permissions.project_has_permission",
+	"Compliance Request": [
+		"sahayog_group.sahayog_group.permissions.has_permission",
+		"sahayog_group.sahayog_group.permissions.company_has_permission",
+	],
+	"Compliance": [
+		"sahayog_group.sahayog_group.permissions.has_permission",
+		"sahayog_group.sahayog_group.permissions.company_has_permission",
+	],
+	"Compliance Project": [
+		"sahayog_group.sahayog_group.permissions.project_has_permission",
+		"sahayog_group.sahayog_group.permissions.company_has_permission",
+	],
 	"Compliance Audit Log": "sahayog_group.sahayog_group.permissions.linked_has_permission",
 	"Evidence File Version": "sahayog_group.sahayog_group.permissions.linked_has_permission",
+	"Alert Log": "sahayog_group.sahayog_group.permissions.alert_log_has_permission",
+	"Compliance Category": "sahayog_group.sahayog_group.permissions.category_has_permission",
+	"Compliance Department": "sahayog_group.sahayog_group.permissions.department_has_permission",
 }
 
 doc_events = {
