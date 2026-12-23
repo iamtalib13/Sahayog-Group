@@ -37,6 +37,13 @@
  "sequence_id": 1.0,
  "shortcuts": [
   {
+   "color": "Grey",
+   "doc_view": "",
+   "label": "Dashboard",
+   "link_to": "compliance-dashboard",
+   "type": "Page"
+  },
+  {
    "doc_view": "List",
    "label": "Compliance",
    "link_to": "Compliance",
