@@ -1099,6 +1099,7 @@
   },
   {
    "default": "30",
+   "depends_on": "eval:!doc.is_rent",
    "description": "Lead time in days before due date when the compliance request should auto-trigger.",
    "fieldname": "days_to_start_in_advance",
    "fieldtype": "Int",
