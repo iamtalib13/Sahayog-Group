@@ -118,6 +118,11 @@
   {
    "role": "Compliance Project Head",
    "select": 1
+  },
+  {
+   "role": "Rent Checker",
+   "select": 1,
+   "read": 1
   }
  ],
  "quick_entry": 1,

@@ -576,6 +576,7 @@ function setup_rent_payment_buttons(frm) {
 		"Compliance Checker",
 		"Compliance Executive",
 		"Compliance User",
+		"Rent Master",
 	].some((r) => frappe.user_roles.includes(r));
 	if (!can_generate) return;
 

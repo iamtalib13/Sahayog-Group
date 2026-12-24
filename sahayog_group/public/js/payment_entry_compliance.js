@@ -17,6 +17,7 @@ frappe.ui.form.on("Payment Entry", {
 	refresh(frm) {
 		_sync_compliance_landlord_filter(frm);
 		_setup_rent_invoice_actions(frm);
+		_setup_finacle_sync_actions(frm);
 	},
 
 	compliance(frm) {
@@ -120,7 +121,8 @@ function _setup_rent_invoice_actions(frm) {
 	const is_reviewer =
 		frappe.user_roles.includes("System Manager") ||
 		frappe.user_roles.includes("Compliance Master") ||
-		frappe.user_roles.includes("Compliance Checker");
+		frappe.user_roles.includes("Compliance Checker") ||
+		frappe.user_roles.includes("Rent Checker");
 	const can_upload = frm.doc.docstatus === 0;
 
 	const guard = () => {
@@ -133,11 +135,10 @@ function _setup_rent_invoice_actions(frm) {
 
 	if (can_upload && ["Invoice Pending", "Invoice Rejected"].includes(status)) {
 		frm.add_custom_button(
-			status === "Rejected" ? __("Resubmit Invoice") : __("Upload Invoice"),
+			status === "Invoice Rejected" ? __("Resubmit Invoice") : __("Upload Invoice"),
 			() => {
 				if (guard()) _open_rent_invoice_upload_dialog(frm);
-			},
-			__("Rent Invoice")
+			}
 		);
 	}
 	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Invoice Verified") {
@@ -145,8 +146,7 @@ function _setup_rent_invoice_actions(frm) {
 			__("Verify Invoice"),
 			() => {
 				if (guard()) _handle_rent_invoice_review(frm, "Verify");
-			},
-			__("Rent Invoice")
+			}
 		);
 	}
 	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Invoice Rejected") {
@@ -154,8 +154,7 @@ function _setup_rent_invoice_actions(frm) {
 			__("Reject Invoice"),
 			() => {
 				if (guard()) _handle_rent_invoice_review(frm, "Reject");
-			},
-			__("Rent Invoice")
+			}
 		);
 	}
 }
@@ -271,9 +270,43 @@ function _set_compliance_landlord_amount(frm) {
 		},
 		callback(r) {
 			const data = r.message || {};
+			if (data.paid_to && !frm.doc.paid_to) {
+				frm.set_value("paid_to", data.paid_to);
+			}
 			if (data.has_rent && data.amount > 0) {
 				frm.set_value("paid_amount", data.amount);
+				frm.set_value("received_amount", data.amount);
 			}
 		},
+	});
+}
+
+function _setup_finacle_sync_actions(frm) {
+	if (
+		frm.doc.docstatus !== 1 ||
+		!frm.doc.compliance ||
+		frm.doc.rent_payment_mode !== "Sahayog Savings Account" ||
+		frm.doc.finacle_sync_status === "Synced"
+	) {
+		return;
+	}
+
+	const label = frm.doc.finacle_sync_status === "Failed" ? __("Retry Finacle Sync") : __("Sync to Finacle");
+	frm.add_custom_button(label, () => {
+		frappe.call({
+			method: "sahayog_group.sahayog_group.rent_payment.sync_payment_entry_to_finacle",
+			args: { payment_entry_name: frm.doc.name },
+			freeze: true,
+			freeze_message: __("Syncing with Finacle..."),
+			callback(r) {
+				const res = r.message || {};
+				if (res.status === "Synced") {
+					frappe.show_alert({ message: __("Synced to Finacle. Tran ID: {0}", [res.trn_id || "-"]), indicator: "green" });
+				} else {
+					frappe.msgprint({ title: __("Finacle Sync Failed"), indicator: "red", message: res.error || __("Unknown error") });
+				}
+				frm.reload_doc();
+			},
+		});
 	});
 }

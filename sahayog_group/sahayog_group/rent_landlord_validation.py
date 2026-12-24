@@ -614,7 +614,9 @@ def get_compliance_landlord_payment_amount(compliance, party, posting_date=None)
     if not compliance or not party:
         return {"has_rent": False, "amount": 0.0}
 
-    comp = frappe.db.get_value("Compliance", compliance, ["is_rent", "monthly_rent"], as_dict=True)
+    comp = frappe.db.get_value(
+        "Compliance", compliance, ["is_rent", "monthly_rent", "company"], as_dict=True
+    )
     if not comp or not comp.is_rent:
         return {"has_rent": False, "amount": 0.0}
 
@@ -654,11 +656,17 @@ def get_compliance_landlord_payment_amount(compliance, party, posting_date=None)
             break
 
     amount = round(effective_rent * (share_ratio / 100.0), 2) if share_ratio > 0 else 0.0
+    paid_to = frappe.db.get_value(
+        "Party Account",
+        {"parent": party, "parenttype": "Supplier", "company": comp.company},
+        "account",
+    )
     return {
         "has_rent": True,
         "effective_rent": effective_rent,
         "share_ratio": share_ratio,
         "amount": amount,
+        "paid_to": paid_to,
     }
 
 

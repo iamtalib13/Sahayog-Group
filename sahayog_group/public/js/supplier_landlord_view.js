@@ -19,10 +19,21 @@
 	},
 	onload(frm) {
 		apply_supplier_view_restrictions(frm);
+		if (frm.is_new() && frm.doc.hold_type !== "Payments") {
+			frm.set_value("hold_type", "Payments");
+		}
 	},
 	refresh(frm) {
 		apply_supplier_view_restrictions(frm);
 		render_supplier_checklist_intro(frm);
+		if (frm.doc.on_hold && frm.doc.hold_type !== "Payments") {
+			frm.set_value("hold_type", "Payments");
+		}
+	},
+	on_hold(frm) {
+		if (frm.doc.on_hold && frm.doc.hold_type !== "Payments") {
+			frm.set_value("hold_type", "Payments");
+		}
 	}
 });
 

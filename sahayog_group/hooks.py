@@ -158,6 +158,9 @@ scheduler_events = {
 		"sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.send_compliance_alerts",
 		"sahayog_group.sahayog_group.doctype.compliance_request.compliance_request.escalate_unacknowledged_alerts",
 	],
+	"hourly": [
+		"sahayog_group.sahayog_group.rent_payment.sync_pending_rent_payments_to_finacle",
+	],
 	"monthly": [
 		"sahayog_group.sahayog_group.rent_payment.generate_all_rent_payment_entries",
 	],

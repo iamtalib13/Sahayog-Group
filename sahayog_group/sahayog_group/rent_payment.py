@@ -9,13 +9,20 @@ payment document; duplicate creation per period is prevented by reference_no.
 """
 
 from calendar import month_name
+from datetime import datetime
+import random
+import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape as xml_escape
 
 import frappe
+import requests
 from frappe import _
 from frappe.utils import flt, getdate, now_datetime, nowdate
 
+FINACLE_FI_URL_DEFAULT = "https://smcprd.sahayog.net.in:2950/FISERVLET/fihttp"
+
 ADMIN_PORTAL_ROLES = {"System Manager", "Compliance Master", "Compliance Executive", "Compliance User"}
-REVIEWER_ROLES = {"System Manager", "Compliance Master", "Compliance Checker"}
+REVIEWER_ROLES = {"System Manager", "Compliance Master", "Compliance Checker", "Rent Checker"}
 GENERATOR_ROLES = ADMIN_PORTAL_ROLES | REVIEWER_ROLES
 
 MONTH_NUMBERS = {name: i for i, name in enumerate(month_name) if name}
@@ -110,6 +117,10 @@ def _generate_for_compliance(compliance_name, month, year):
 		supplier = row.supplier or row.landlord_name
 		if not supplier:
 			continue
+		hold_reason = _get_supplier_payment_hold_reason(supplier)
+		if hold_reason:
+			skipped.append(f"{supplier} ({hold_reason})")
+			continue
 		gross, gst, tds, net = _row_amounts(row, effective_rent)
 		if net <= 0 and gross <= 0:
 			continue
@@ -169,7 +180,7 @@ def _generate_for_compliance(compliance_name, month, year):
 @frappe.whitelist()
 def generate_rent_payment_entries(compliance_name, month=None, year=None):
 	"""Create draft Payment Entries for one Rent Compliance + month (manual button)."""
-	_ensure_role(GENERATOR_ROLES)
+	_ensure_role(GENERATOR_ROLES | {"Rent Master"})
 	today = getdate()
 	month = month or month_name[today.month]
 	year = int(year or today.year)
@@ -218,7 +229,7 @@ def validate_rent_payment_on_submit(doc, method=None):
 @frappe.whitelist()
 def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invoice_amount, invoice_file):
 	"""Upload / resubmit the landlord invoice on a draft rent Payment Entry."""
-	_ensure_role(ADMIN_PORTAL_ROLES)
+	_ensure_role(ADMIN_PORTAL_ROLES | {"Rent Master"})
 	if not invoice_file:
 		frappe.throw(_("Invoice Attachment is required."))
 
@@ -285,7 +296,7 @@ def review_payment_invoice(payment_entry, action, remarks=None):
 @frappe.whitelist()
 def get_neft_export_rows(compliance_name, month=None, year=None):
 	"""NEFT export rows from rent Payment Entries (External Bank - NEFT landlords)."""
-	_ensure_role(REVIEWER_ROLES | ADMIN_PORTAL_ROLES)
+	_ensure_role(REVIEWER_ROLES | ADMIN_PORTAL_ROLES | {"Rent Master"})
 	today = getdate()
 	month = month or month_name[today.month]
 	year = int(year or today.year)
@@ -702,3 +713,236 @@ def build_finacle_legs(payment_entry_name):
 	total_dr = round(sum(l["amount"] for l in legs if l["part_tran_type"] == "D"), 2)
 	total_cr = round(sum(l["amount"] for l in legs if l["part_tran_type"] == "C"), 2)
 	return {"payment_entry": pe.name, "balanced": total_dr == total_cr, "total_dr": total_dr, "total_cr": total_cr, "legs": legs}
+
+
+def _get_finacle_config():
+	fi_url = frappe.db.get_single_value("System Settings", "finacle_fi_url")
+	return {
+		"url": (fi_url or "").strip() or FINACLE_FI_URL_DEFAULT,
+		"bank_id": "01",
+		"channel_id": "COR",
+		"timeout": 30,
+		"verify_ssl": False,
+	}
+
+
+def _build_xfer_trn_add_xml(legs, current_date, guid, bank_id="01", channel_id="COR"):
+	part_recs = []
+	for leg in legs:
+		particulars = xml_escape((leg.get("particulars") or "RENT PAYMENT")[:50])
+		acct_id = xml_escape(str(leg.get("foracid") or "").strip())
+		amt = f"{flt(leg.get('amount')):.2f}"
+		part_recs.append(
+			f"""                    <PartTrnRec>
+                        <AcctId>
+                            <AcctId>{acct_id}</AcctId>
+                        </AcctId>
+                        <CreditDebitFlg>{leg["part_tran_type"]}</CreditDebitFlg>
+                        <TrnAmt>
+                            <amountValue>{amt}</amountValue>
+                            <currencyCode>INR</currencyCode>
+                        </TrnAmt>
+                        <TrnParticulars>{particulars}</TrnParticulars>
+                        <PartTrnRmks>{particulars}</PartTrnRmks>
+                        <ValueDt>{current_date}</ValueDt>
+                    </PartTrnRec>"""
+		)
+
+	details_xml = "\n".join(part_recs)
+	return f"""<?xml version="1.0" encoding="UTF-8"?>
+<FIXML xsi:schemaLocation="http://www.finacle.com/fixml XferTrnAdd.xsd" xmlns="http://www.finacle.com/fixml" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <Header>
+        <RequestHeader>
+            <MessageKey>
+                <RequestUUID>{guid}</RequestUUID>
+                <ServiceRequestId>XferTrnAdd</ServiceRequestId>
+                <ServiceRequestVersion>10.2</ServiceRequestVersion>
+                <ChannelId>{xml_escape(channel_id)}</ChannelId>
+                <LanguageId></LanguageId>
+            </MessageKey>
+            <RequestMessageInfo>
+                <BankId>{xml_escape(bank_id)}</BankId>
+                <TimeZone></TimeZone>
+                <EntityId></EntityId>
+                <EntityType></EntityType>
+                <ArmCorrelationId></ArmCorrelationId>
+                <MessageDateTime>{current_date}</MessageDateTime>
+            </RequestMessageInfo>
+            <Security>
+                <Token>
+                    <PasswordToken>
+                        <UserId></UserId>
+                        <Password></Password>
+                    </PasswordToken>
+                </Token>
+            </Security>
+        </RequestHeader>
+    </Header>
+    <Body>
+        <XferTrnAddRequest>
+            <XferTrnAddRq>
+                <XferTrnHdr>
+                    <TrnType>T</TrnType>
+                    <TrnSubType>CI</TrnSubType>
+                </XferTrnHdr>
+                <XferTrnDetail>
+{details_xml}
+                </XferTrnDetail>
+            </XferTrnAddRq>
+        </XferTrnAddRequest>
+    </Body>
+</FIXML>"""
+
+
+def _parse_xfer_trn_add_response(xml_text):
+	"""Extract Status, TrnId, and optional error description from Finacle XML."""
+	root = ET.fromstring(xml_text)
+
+	def find_first(tag_name):
+		for el in root.iter():
+			if el.tag.rsplit("}", 1)[-1] == tag_name and el.text:
+				return el.text.strip()
+		return ""
+
+	return {
+		"status": find_first("Status"),
+		"trn_id": find_first("TrnId"),
+		"error_desc": find_first("ErrorDesc") or find_first("ErrorCode"),
+	}
+
+
+def _mark_finacle_sync(pe_name, status, trn_id="", error=""):
+	values = {
+		"finacle_sync_status": status,
+		"finacle_tran_id": trn_id or "",
+		"finacle_error": (error or "")[:500],
+	}
+	if status == "Synced":
+		values["finacle_synced_at"] = now_datetime()
+	frappe.db.set_value("Payment Entry", pe_name, values, update_modified=True)
+	frappe.db.commit()
+
+
+def _get_supplier_payment_hold_reason(supplier):
+	"""Return a reason string if Supplier is disabled or blocked for Payments."""
+	if not supplier:
+		return None
+	info = frappe.db.get_value(
+		"Supplier",
+		supplier,
+		["disabled", "on_hold", "hold_type", "release_date"],
+		as_dict=True,
+	)
+	if not info:
+		return None
+	if info.get("disabled"):
+		return f"Supplier {supplier} is disabled."
+	if info.get("on_hold") and (info.get("hold_type") or "All") in ("All", "Payments"):
+		release_date = info.get("release_date")
+		if not release_date or getdate(nowdate()) < getdate(release_date):
+			return f"Supplier {supplier} is on hold for Payments."
+	return None
+
+
+def _post_finacle_xfer_trn(payment_entry_name):
+	"""Post a single submitted Sahayog Savings rent Payment Entry to Finacle XferTrnAdd."""
+	pe = frappe.get_doc("Payment Entry", payment_entry_name)
+	if pe.docstatus != 1:
+		frappe.throw(_("Only submitted Payment Entries can be synced to Finacle."))
+	if pe.get("rent_payment_mode") != "Sahayog Savings Account":
+		frappe.throw(_("Finacle XferTrnAdd only supports 'Sahayog Savings Account' rent payments."))
+	if pe.get("finacle_sync_status") == "Synced":
+		return {"payment_entry": pe.name, "status": "Synced", "trn_id": pe.get("finacle_tran_id") or ""}
+
+	hold_reason = _get_supplier_payment_hold_reason(pe.party)
+	if hold_reason:
+		frappe.throw(_(hold_reason))
+
+	payload = build_finacle_legs(pe.name)
+	legs = payload.get("legs") or []
+	if not payload.get("balanced") or not legs:
+		err = f"Unbalanced Finacle legs (DR={payload.get('total_dr')}, CR={payload.get('total_cr')})"
+		_mark_finacle_sync(pe.name, "Failed", error=err)
+		return {"payment_entry": pe.name, "status": "Failed", "error": err}
+
+	missing = [l for l in legs if not str(l.get("foracid") or "").strip()]
+	if missing:
+		err = "Missing Finacle account number (foracid) on one or more legs."
+		_mark_finacle_sync(pe.name, "Failed", error=err)
+		return {"payment_entry": pe.name, "status": "Failed", "error": err}
+
+	cfg = _get_finacle_config()
+	current_date = datetime.now().strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3]
+	guid = random.randint(1000000000, 9999999999)
+	xml_data = _build_xfer_trn_add_xml(legs, current_date, guid, cfg["bank_id"], cfg["channel_id"])
+
+	try:
+		response = requests.post(
+			cfg["url"],
+			data=xml_data,
+			headers={"Content-Type": "application/xml"},
+			verify=cfg["verify_ssl"],
+			timeout=cfg["timeout"],
+		)
+		if response.status_code != 200:
+			err = f"HTTP {response.status_code}: {response.text[:300]}"
+			_mark_finacle_sync(pe.name, "Failed", error=err)
+			return {"payment_entry": pe.name, "status": "Failed", "error": err}
+
+		parsed = _parse_xfer_trn_add_response(response.text)
+		if parsed["status"] == "SUCCESS":
+			_mark_finacle_sync(pe.name, "Synced", trn_id=parsed["trn_id"])
+			return {"payment_entry": pe.name, "status": "Synced", "trn_id": parsed["trn_id"]}
+
+		err = parsed["error_desc"] or f"Finacle status: {parsed['status'] or 'UNKNOWN'}"
+		_mark_finacle_sync(pe.name, "Failed", trn_id=parsed["trn_id"], error=err)
+		return {"payment_entry": pe.name, "status": "Failed", "trn_id": parsed["trn_id"], "error": err}
+	except Exception as exc:
+		err = str(exc)
+		_mark_finacle_sync(pe.name, "Failed", error=err)
+		return {"payment_entry": pe.name, "status": "Failed", "error": err}
+
+
+@frappe.whitelist()
+def sync_payment_entry_to_finacle(payment_entry_name):
+	"""Manual/individual Finacle XferTrnAdd sync for a single Rent Payment Entry."""
+	_ensure_role(GENERATOR_ROLES)
+	return _post_finacle_xfer_trn(payment_entry_name)
+
+
+def sync_pending_rent_payments_to_finacle(batch_size=40):
+	"""Scheduled bulk sync of submitted Sahayog Savings rent Payment Entries to Finacle."""
+	pending = frappe.get_all(
+		"Payment Entry",
+		filters={
+			"docstatus": 1,
+			"rent_payment_mode": "Sahayog Savings Account",
+			"finacle_sync_status": "Pending",
+			"compliance": ["is", "set"],
+		},
+		fields=["name", "party"],
+		order_by="creation asc",
+		limit=batch_size,
+	)
+	if not pending:
+		return {"processed": 0, "synced": 0, "failed": 0}
+
+	synced = 0
+	failed = 0
+	processed = 0
+	for row in pending:
+		if _get_supplier_payment_hold_reason(row.party):
+			continue
+		pe_name = row.name
+		processed += 1
+		try:
+			res = _post_finacle_xfer_trn(pe_name)
+			if res.get("status") == "Synced":
+				synced += 1
+			else:
+				failed += 1
+		except Exception:
+			failed += 1
+			frappe.log_error(frappe.get_traceback(), f"Finacle sync failed for {pe_name}")
+
+	return {"processed": processed, "synced": synced, "failed": failed}

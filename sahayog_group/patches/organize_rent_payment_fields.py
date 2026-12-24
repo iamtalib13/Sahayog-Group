@@ -100,7 +100,6 @@ def execute():
 					"fieldtype": "Select",
 					"options": "Invoice Pending\nInvoice Uploaded\nInvoice Verified\nInvoice Rejected\nInvoice Not Required",
 					"default": "Invoice Pending",
-					"description": "Invoice Not Required: Sahayog Savings landlord with GST not applicable - no invoice needed. Invoice Pending: invoice required but not uploaded yet. Invoice Uploaded: invoice uploaded, awaiting checker verification. Invoice Verified: checker verified - Payment Entry can be submitted. Invoice Rejected: checker rejected with remarks - resubmit the invoice.",
 					"read_only": 1,
 					"insert_after": "rent_net_payable",
 				},
