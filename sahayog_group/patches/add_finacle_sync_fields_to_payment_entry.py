@@ -17,7 +17,7 @@ def execute():
 					"fieldname": "finacle_sync_status",
 					"label": "Finacle Sync Status",
 					"fieldtype": "Select",
-					"options": "Pending\nSynced\nFailed",
+					"options": "Pending\nSuccess\nFailed",
 					"default": "Pending",
 					"insert_after": "finacle_sync_section",
 					"read_only": 1,

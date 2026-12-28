@@ -245,3 +245,70 @@ def remove_system_manager(users):
         frappe.clear_cache(user=user)
         print("System Manager removed from", user)
     frappe.db.commit()
+
+RENT_USER_HIDDEN_SIDEBAR_ITEMS = [
+	("Department", "Compliance Department"),
+	("Alert Log", "Alert Log"),
+]
+
+
+def setup_rent_user_sidebar():
+	"""Hide Department sidebar item for Rent Master and Rent Checker."""
+	module = frappe.db.get_value("Sidebar", "Compliance MS", "module") or "Sahayog Group"
+	if not frappe.db.exists("Module Def", module):
+		return
+	targets = {link_to: label for label, link_to in RENT_USER_HIDDEN_SIDEBAR_ITEMS}
+
+	def hidden_row(label, link_to):
+		return {"type": "Link", "link_type": "DocType", "link_to": link_to, "label": label, "hidden": 1, "added": 0}
+
+	def is_our_hide(row):
+		return not row.get("added") and row.get("link_type") == "DocType" and row.get("link_to") in targets and row.get("hidden")
+
+	users = set()
+	for role in ("Rent Master", "Rent Checker"):
+		for user in frappe.get_all("Has Role", filters={"role": role, "parenttype": "User"}, pluck="parent"):
+			if user in ("Administrator", "Guest") or not frappe.db.get_value("User", user, "enabled"):
+				continue
+			users.add(user)
+
+	def ensure_layer(user):
+		name = frappe.db.exists("Custom Sidebar", {"module": module, "user": user})
+		if not name:
+			frappe.get_doc({
+				"doctype": "Custom Sidebar", "module": module, "user": user,
+				"sidebar_items": [hidden_row(label, link_to) for label, link_to in RENT_USER_HIDDEN_SIDEBAR_ITEMS],
+			}).insert(ignore_permissions=True)
+			return
+		doc = frappe.get_doc("Custom Sidebar", name)
+		seen = set()
+		changed = False
+		for row in doc.get("sidebar_items") or []:
+			if row.get("added") or row.get("link_type") != "DocType" or row.get("link_to") not in targets:
+				continue
+			seen.add(row.link_to)
+			if not row.hidden:
+				row.hidden = 1
+				changed = True
+		for link_to, label in targets.items():
+			if link_to not in seen:
+				doc.append("sidebar_items", hidden_row(label, link_to))
+				changed = True
+		if changed:
+			doc.save(ignore_permissions=True)
+
+	for user in users:
+		ensure_layer(user)
+
+	for layer in frappe.get_all("Custom Sidebar", filters={"module": module}, fields=["name", "user"]):
+		if layer.user in users or not layer.user:
+			continue
+		doc = frappe.get_doc("Custom Sidebar", layer.name)
+		kept = [r for r in (doc.get("sidebar_items") or []) if not is_our_hide(r)]
+		if len(kept) == len(doc.get("sidebar_items") or []):
+			continue
+		if kept:
+			doc.set("sidebar_items", kept)
+			doc.save(ignore_permissions=True)
+		else:
+			frappe.delete_doc("Custom Sidebar", layer.name, ignore_permissions=True, force=True)

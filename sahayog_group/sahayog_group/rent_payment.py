@@ -206,6 +206,33 @@ def generate_all_rent_payment_entries():
 	return count
 
 
+def _rent_invoice_required(doc):
+	return bool(doc.get("rent_payment_mode") == "External Bank - NEFT" or doc.get("rent_gst_applicable"))
+
+
+def sync_rent_invoice_workflow_state(doc, method=None):
+	"""Keep rent invoice status in sync with Payment Workflow state."""
+	if not doc.get("rent_month"):
+		return
+	state = (doc.get("workflow_state") or "").strip()
+	if state in ("Verified", "Rejected", "Approved") and _rent_invoice_required(doc) and not doc.get("rent_invoice_file"):
+		frappe.throw(_("Invoice is required and not uploaded yet. Reviewer cannot verify, reject, or approve until invoice is uploaded."))
+	if state == "Verified":
+		if not doc.get("rent_invoice_file"):
+			frappe.throw(_("Cannot verify without an uploaded invoice attachment."))
+		doc.rent_invoice_status = "Invoice Verified"
+	elif state == "Rejected":
+		if not (doc.get("rent_return_remarks") or "").strip():
+			frappe.throw(_("Return remarks are mandatory when rejecting an invoice."))
+		# Keep "Invoice Uploaded" when invoice was re-uploaded but workflow state not moved yet.
+		if doc.get("rent_invoice_status") != "Invoice Uploaded":
+			doc.rent_invoice_status = "Invoice Rejected"
+	elif state == "Pending":
+		# Invoice attached directly on the Payment Entry form: advance Pending -> Uploaded.
+		if doc.get("rent_invoice_file") and doc.get("rent_invoice_status") in ("Invoice Pending", "", None):
+			doc.rent_invoice_status = "Invoice Uploaded"
+
+
 def validate_rent_payment_on_submit(doc, method=None):
 	"""Block submitting a rent Payment Entry before its invoice is Verified (BRD Sec 6).
 
@@ -241,7 +268,7 @@ def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invo
 	if doc.rent_invoice_status == "Invoice Verified":
 		frappe.throw(_("Invoice is already verified."))
 
-	was_rejected = doc.rent_invoice_status == "Invoice Rejected"
+	was_rejected = doc.rent_invoice_status == "Invoice Rejected" or (doc.get("workflow_state") == "Rejected")
 	doc.rent_invoice_number = invoice_number
 	doc.rent_invoice_date = invoice_date
 	doc.rent_invoice_amount = flt(invoice_amount)
@@ -261,36 +288,12 @@ def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invo
 
 	doc.flags.ignore_permissions = True
 	doc.save(ignore_permissions=True)
-	return {"payment_entry": doc.name, "invoice_status": doc.rent_invoice_status}
 
+	if was_rejected:
+		frappe.db.set_value("Payment Entry", payment_entry, "workflow_state", "Pending", update_modified=False)
 
-@frappe.whitelist()
-def review_payment_invoice(payment_entry, action, remarks=None):
-	"""Verify or reject the landlord invoice on a draft rent Payment Entry."""
-	_ensure_role(REVIEWER_ROLES)
-	if action not in ("Verify", "Reject"):
-		frappe.throw(_("Invalid action: {0}").format(action))
-	if action == "Reject" and not (remarks or "").strip():
-		frappe.throw(_("Return remarks are mandatory when rejecting an invoice."))
+	return {"payment_entry": doc.name, "invoice_status": "Invoice Uploaded"}
 
-	doc = frappe.get_doc("Payment Entry", payment_entry)
-	if not doc.get("rent_month"):
-		frappe.throw(_("Not a rent Payment Entry."))
-	if doc.docstatus != 0:
-		frappe.throw(_("Cannot review invoices on a submitted Payment Entry."))
-
-	if action == "Verify":
-		if not doc.rent_invoice_file:
-			frappe.throw(_("Cannot verify without an uploaded invoice attachment."))
-		doc.rent_invoice_status = "Invoice Verified"
-		doc.rent_return_remarks = ""
-	else:
-		doc.rent_invoice_status = "Invoice Rejected"
-		doc.rent_return_remarks = remarks.strip()
-
-	doc.flags.ignore_permissions = True
-	doc.save(ignore_permissions=True)
-	return {"payment_entry": doc.name, "invoice_status": doc.rent_invoice_status}
 
 
 @frappe.whitelist()
@@ -819,7 +822,7 @@ def _mark_finacle_sync(pe_name, status, trn_id="", error=""):
 		"finacle_tran_id": trn_id or "",
 		"finacle_error": (error or "")[:500],
 	}
-	if status == "Synced":
+	if status == "Success":
 		values["finacle_synced_at"] = now_datetime()
 	frappe.db.set_value("Payment Entry", pe_name, values, update_modified=True)
 	frappe.db.commit()
@@ -853,8 +856,8 @@ def _post_finacle_xfer_trn(payment_entry_name):
 		frappe.throw(_("Only submitted Payment Entries can be synced to Finacle."))
 	if pe.get("rent_payment_mode") != "Sahayog Savings Account":
 		frappe.throw(_("Finacle XferTrnAdd only supports 'Sahayog Savings Account' rent payments."))
-	if pe.get("finacle_sync_status") == "Synced":
-		return {"payment_entry": pe.name, "status": "Synced", "trn_id": pe.get("finacle_tran_id") or ""}
+	if pe.get("finacle_sync_status") == "Success":
+		return {"payment_entry": pe.name, "status": "Success", "trn_id": pe.get("finacle_tran_id") or ""}
 
 	hold_reason = _get_supplier_payment_hold_reason(pe.party)
 	if hold_reason:
@@ -893,8 +896,8 @@ def _post_finacle_xfer_trn(payment_entry_name):
 
 		parsed = _parse_xfer_trn_add_response(response.text)
 		if parsed["status"] == "SUCCESS":
-			_mark_finacle_sync(pe.name, "Synced", trn_id=parsed["trn_id"])
-			return {"payment_entry": pe.name, "status": "Synced", "trn_id": parsed["trn_id"]}
+			_mark_finacle_sync(pe.name, "Success", trn_id=parsed["trn_id"])
+			return {"payment_entry": pe.name, "status": "Success", "trn_id": parsed["trn_id"]}
 
 		err = parsed["error_desc"] or f"Finacle status: {parsed['status'] or 'UNKNOWN'}"
 		_mark_finacle_sync(pe.name, "Failed", trn_id=parsed["trn_id"], error=err)
@@ -939,7 +942,7 @@ def sync_pending_rent_payments_to_finacle(batch_size=40):
 		processed += 1
 		try:
 			res = _post_finacle_xfer_trn(pe_name)
-			if res.get("status") == "Synced":
+			if res.get("status") == "Success":
 				synced += 1
 			else:
 				failed += 1

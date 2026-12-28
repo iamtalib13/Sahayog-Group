@@ -631,7 +631,8 @@
   {
    "fieldname": "speciality_department",
    "fieldtype": "Data",
-   "label": "Speciality/Department"
+   "label": "Speciality/Department",
+   "depends_on": "eval:doc.is_doctor"
   },
   {
    "fieldname": "association_type",

@@ -1,5 +1,10 @@
 frappe.ui.form.on("Payment Entry", {
 	setup(frm) {
+		const originalSetIntro = frm.set_intro.bind(frm);
+		frm.set_intro = (msg, color) => {
+			if (msg && String(msg).includes("not editable due to a Workflow")) return;
+			return originalSetIntro(msg, color);
+		};
 		// Rent entries only offer the two BRD payment modes; standard
 		// modes remain available on regular payment entries.
 		frm.set_query("mode_of_payment", (doc) => {
@@ -35,6 +40,57 @@ frappe.ui.form.on("Payment Entry", {
 
 	posting_date(frm) {
 		_set_compliance_landlord_amount(frm);
+	},
+
+	before_workflow_action(frm) {
+		if (frm.selected_workflow_action !== "Reject") return;
+		const required = frm.doc.rent_month && (frm.doc.rent_payment_mode === "External Bank - NEFT" || !!frm.doc.rent_gst_applicable);
+		if (required && !frm.doc.rent_invoice_file) {
+			frappe.dom.unfreeze();
+			frm.selected_workflow_action = null;
+			frappe.msgprint(__("Invoice is required and not uploaded yet. Reviewer cannot verify, reject, or approve until invoice is uploaded."));
+			return Promise.reject();
+		}
+		frappe.dom.unfreeze();
+		return new Promise((resolve, reject) => {
+			let done = false;
+			const d = new frappe.ui.Dialog({
+				title: __("Reject Invoice"),
+				fields: [
+					{ fieldname: "remarks", fieldtype: "Small Text", label: __("Return Remarks"), reqd: 1, default: frm.doc.rent_return_remarks || "" },
+				],
+				primary_action_label: __("Reject"),
+				async primary_action(v) {
+					const remarks = (v.remarks || "").trim();
+					if (!remarks) {
+						frappe.msgprint(__("Return remarks are mandatory when rejecting an invoice."));
+						return;
+					}
+					done = true;
+					d.hide();
+					frm.doc.rent_return_remarks = remarks;
+					try {
+						await frappe.xcall("frappe.client.set_value", {
+							doctype: "Payment Entry",
+							name: frm.doc.name,
+							fieldname: "rent_return_remarks",
+							value: remarks,
+						});
+						await frm.reload_doc();
+						frm.doc.rent_return_remarks = remarks;
+					} catch (e) {
+						// still proceed with in-memory value
+					}
+					resolve();
+				},
+			});
+			d.onhide = () => {
+				if (done) return;
+				frm.selected_workflow_action = null;
+				reject();
+			};
+			d.show();
+		});
 	},
 });
 
@@ -123,7 +179,7 @@ function _setup_rent_invoice_actions(frm) {
 		frappe.user_roles.includes("Compliance Master") ||
 		frappe.user_roles.includes("Compliance Checker") ||
 		frappe.user_roles.includes("Rent Checker");
-	const can_upload = frm.doc.docstatus === 0;
+	const can_upload = frm.doc.docstatus === 0 && frappe.user_roles.includes("Rent Master");
 
 	const guard = () => {
 		if (frm.is_dirty()) {
@@ -141,23 +197,8 @@ function _setup_rent_invoice_actions(frm) {
 			}
 		);
 	}
-	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Invoice Verified") {
-		frm.add_custom_button(
-			__("Verify Invoice"),
-			() => {
-				if (guard()) _handle_rent_invoice_review(frm, "Verify");
-			}
-		);
-	}
-	if (is_reviewer && can_upload && frm.doc.rent_invoice_file && status !== "Invoice Rejected") {
-		frm.add_custom_button(
-			__("Reject Invoice"),
-			() => {
-				if (guard()) _handle_rent_invoice_review(frm, "Reject");
-			}
-		);
-	}
 }
+
 
 function _open_rent_invoice_upload_dialog(frm) {
 	const doc = frm.doc;
@@ -219,43 +260,6 @@ function _open_rent_invoice_upload_dialog(frm) {
 	d.show();
 }
 
-function _handle_rent_invoice_review(frm, action) {
-	const landlord = frm.doc.party_name || frm.doc.party || "";
-	if (action === "Verify") {
-		frappe.confirm(__("Verify invoice for {0}?", [landlord]), () => {
-			frappe.call({
-				method: "sahayog_group.sahayog_group.rent_payment.review_payment_invoice",
-				args: { payment_entry: frm.doc.name, action: "Verify" },
-				callback: () => {
-					frappe.show_alert({ message: __("Invoice verified."), indicator: "green" });
-					frm.reload_doc();
-				},
-			});
-		});
-		return;
-	}
-
-	frappe.prompt(
-		[{ fieldname: "remarks", fieldtype: "Small Text", label: __("Return Remarks"), reqd: 1 }],
-		(v) => {
-			frappe.call({
-				method: "sahayog_group.sahayog_group.rent_payment.review_payment_invoice",
-				args: {
-					payment_entry: frm.doc.name,
-					action: "Reject",
-					remarks: v.remarks,
-				},
-				callback: () => {
-					frappe.show_alert({ message: __("Invoice rejected with remarks."), indicator: "orange" });
-					frm.reload_doc();
-				},
-			});
-		},
-		__("Reject Invoice"),
-		__("Reject")
-	);
-}
-
 function _set_compliance_landlord_amount(frm) {
 	if (frm.doc.docstatus !== 0 || !frm.doc.compliance || !frm.doc.party || frm.doc.party_type !== "Supplier") {
 		return;
@@ -300,7 +304,7 @@ function _setup_finacle_sync_actions(frm) {
 			freeze_message: __("Syncing with Finacle..."),
 			callback(r) {
 				const res = r.message || {};
-				if (res.status === "Synced") {
+				if (res.status === "Success") {
 					frappe.show_alert({ message: __("Synced to Finacle. Tran ID: {0}", [res.trn_id || "-"]), indicator: "green" });
 				} else {
 					frappe.msgprint({ title: __("Finacle Sync Failed"), indicator: "red", message: res.error || __("Unknown error") });
@@ -310,3 +314,4 @@ function _setup_finacle_sync_actions(frm) {
 		});
 	});
 }
+

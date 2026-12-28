@@ -249,6 +249,9 @@ def project_conditions(user=None):
 
 def alert_log_conditions(user=None):
     user = user or frappe.session.user
+    roles = set(frappe.get_roles(user))
+    if roles & {"Rent Master", "Rent Checker"} and not (roles & (GROUP_ROLES - {"Rent Master", "Rent Checker"})):
+        return "1 = 0"
     allowed = _linked_log_companies(user)
     company_cond = _alert_company_condition(allowed) if allowed is not None else ""
     if allowed is not None and _is_company_master(user):
@@ -266,6 +269,9 @@ def alert_log_conditions(user=None):
 def alert_log_has_permission(doc, ptype=None, user=None, debug=False):
     """Document-level twin of alert_log_conditions."""
     user = user or frappe.session.user
+    roles = set(frappe.get_roles(user))
+    if roles & {"Rent Master", "Rent Checker"} and not (roles & (GROUP_ROLES - {"Rent Master", "Rent Checker"})):
+        return False
     if ptype == "create" or doc.is_new():
         return True
     allowed = _linked_log_companies(user)

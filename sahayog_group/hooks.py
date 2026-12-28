@@ -326,12 +326,19 @@ doc_events = {
 	"Payment Entry": {
 		"validate": [
 			"sahayog_group.sahayog_group.rent_landlord_validation.validate_payment_entry_compliance_landlord",
+			"sahayog_group.sahayog_group.rent_payment.sync_rent_invoice_workflow_state",
 			"sahayog_group.sahayog_group.rent_payment.validate_rent_payment_on_submit",
 		],
 		"on_submit": "sahayog_group.sahayog_group.rent_payment.post_rent_split_journal_entry",
 		"on_cancel": "sahayog_group.sahayog_group.rent_payment.cancel_rent_split_journal_entry",
 	},
 }
+
+fixtures = [
+	{"dt": "Workflow Action Master", "filters": [["name", "in", ["Verify"]]]},
+	{"dt": "Workflow State", "filters": [["name", "in", ["Verified"]]]},
+	{"dt": "Workflow", "filters": [["name", "in", ["Payment Workflow"]]]},
+]
 
 doctype_js = {
 	"User": "public/js/user_compliance_reassign.js",
@@ -353,6 +360,7 @@ after_migrate = [
 	"sahayog_group.sahayog_group.roles.setup_roles",
 	"sahayog_group.sahayog_group.roles.setup_compliance_user_home",
 	"sahayog_group.sahayog_group.roles.setup_compliance_user_sidebar",
+	"sahayog_group.sahayog_group.roles.setup_rent_user_sidebar",
 	"sahayog_group.sahayog_group.rent_payment.organize_payment_entry_layout",
 	"sahayog_group.sahayog_group.rent_payment.ensure_payment_entry_status_indicators",
 ]
