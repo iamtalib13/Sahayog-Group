@@ -385,9 +385,11 @@ class IntegrationTestCompliance(IntegrationTestCase):
 			),
 		):
 			cond = permissions_module.category_conditions("m@example.com")
-		self.assertIn("'Doctor License'", cond)
-		self.assertIn("'GST'", cond)
-		self.assertNotIn("'Rent & Lease'", cond)
+		self.assertIn(permissions_module.MULTISTATE_COMPANY, cond)
+		self.assertIn("'Rent & Lease'", cond)
+		self.assertNotIn(permissions_module.HOSPITAL_COMPANY, cond)
+		self.assertNotIn("'Doctor License'", cond)
+		self.assertNotIn("'Fire Safety'", cond)
 
 	def test_category_conditions_hospital_excludes_rent(self):
 		with (
@@ -399,8 +401,27 @@ class IntegrationTestCompliance(IntegrationTestCase):
 			),
 		):
 			cond = permissions_module.category_conditions("h@example.com")
-		self.assertIn("'Rent & Lease'", cond)
-		self.assertNotIn("'Vehicle'", cond)
+		self.assertIn(permissions_module.HOSPITAL_COMPANY, cond)
+		self.assertIn("'Doctor License'", cond)
+		self.assertIn("'Fire Safety'", cond)
+		self.assertNotIn(permissions_module.MULTISTATE_COMPANY, cond)
+		self.assertNotIn("'Rent & Lease'", cond)
+
+	def test_category_has_permission_uses_creator_company(self):
+		doc = self._new_doc(compliance_name="Test", category="New Rent Thing")
+		doc.name = "CC-TEST-1"
+		doc.owner = "rent-creator@example.com"
+		with mock.patch.object(permissions_module.frappe, "get_roles", return_value=["Rent Checker"]):
+			with mock.patch.object(
+				permissions_module, "_employee_companies",
+				return_value=[permissions_module.MULTISTATE_COMPANY],
+			):
+				self.assertTrue(permissions_module.category_has_permission(doc, "read", user="rent@example.com"))
+			with mock.patch.object(
+				permissions_module, "_employee_companies",
+				return_value=[permissions_module.HOSPITAL_COMPANY],
+			):
+				self.assertFalse(permissions_module.category_has_permission(doc, "read", user="rent@example.com"))
 
 	def test_category_conditions_no_employee_unrestricted(self):
 		with (

@@ -18,14 +18,24 @@ OWN_FIELDS = {
 RENT_ROLES = {"Rent Master", "Rent Checker"}
 MULTISTATE_COMPANY = "Sahayog Multistate Credit Co-op Society Pvt Ltd."
 HOSPITAL_COMPANY = "Sahayog Super Multispecialty Hospital"
-# The five type categories belong to one company each; every other
-# Compliance Category is generic and stays visible to all companies.
-CATEGORY_COMPANY_MAP = {
+# Seeded standard categories are owned by Administrator (no Employee
+# company), so their company cannot be derived from the creator. This map
+# is only the fallback for those seeded rows: Rent & Lease is Multistate,
+# every other standard category is Hospital. User-created categories are
+# scoped by their creator's Employee company instead (see
+# category_conditions), so future categories follow whoever creates them.
+SEEDED_CATEGORY_COMPANY = {
     "Rent & Lease": MULTISTATE_COMPANY,
     "Doctor License": HOSPITAL_COMPANY,
     "Vehicle": HOSPITAL_COMPANY,
     "Insurance": HOSPITAL_COMPANY,
     "GST": HOSPITAL_COMPANY,
+    "Licence": HOSPITAL_COMPANY,
+    "Fire Safety": HOSPITAL_COMPANY,
+    "Biomedical Waste": HOSPITAL_COMPANY,
+    "Pharmacy": HOSPITAL_COMPANY,
+    "HR & Labour": HOSPITAL_COMPANY,
+    "IT & Digital": HOSPITAL_COMPANY,
 }
 
 
@@ -123,12 +133,24 @@ def category_conditions(user=None):
     allowed = _linked_log_companies(user)
     if allowed is None:
         return ""
-    excluded = [title for title, company in CATEGORY_COMPANY_MAP.items() if company not in allowed]
-    if not excluded:
-        return ""
-    return "`tabCompliance Category`.category not in ({0})".format(
-        ", ".join(frappe.db.escape(t) for t in excluded)
+    companies = ", ".join(frappe.db.escape(c) for c in allowed)
+    # A category belongs to its creator's company: visible only when the
+    # creator (owner) is an employee of an allowed company. So a Hospital
+    # Compliance Master creating a category never leaks it to Multistate
+    # rent users, and a Rent Master creating one stays inside Multistate.
+    creator_cond = (
+        "`tabCompliance Category`.owner in (select user_id from `tabEmployee` "
+        "where company in ({0}) and user_id is not null)".format(companies)
     )
+    # Seeded standard categories (owner Administrator) have no creator
+    # company; keep them visible to their mapped company only.
+    seeded = [t for t, c in SEEDED_CATEGORY_COMPANY.items() if c in allowed]
+    if not seeded:
+        return creator_cond
+    seeded_cond = "`tabCompliance Category`.owner = 'Administrator' and `tabCompliance Category`.category in ({0})".format(
+        ", ".join(frappe.db.escape(t) for t in seeded)
+    )
+    return "({0} or ({1}))".format(creator_cond, seeded_cond)
 
 
 def category_has_permission(doc, ptype=None, user=None, debug=False):
@@ -138,8 +160,11 @@ def category_has_permission(doc, ptype=None, user=None, debug=False):
     allowed = _linked_log_companies(user)
     if allowed is None:
         return True
-    company = CATEGORY_COMPANY_MAP.get(doc.get("category"))
-    return company is None or company in allowed
+    if any(c in allowed for c in _employee_companies(doc.get("owner"))):
+        return True
+    if doc.get("owner") == "Administrator":
+        return SEEDED_CATEGORY_COMPANY.get(doc.get("category")) in allowed
+    return False
 
 
 def department_conditions(user=None):

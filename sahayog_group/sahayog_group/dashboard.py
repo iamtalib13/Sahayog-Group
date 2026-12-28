@@ -6,7 +6,7 @@ the permission rules (permissions.py) allow. The view decides which widgets are 
 
 import frappe
 from frappe import _
-from frappe.utils import cint, date_diff, getdate, nowdate, now_datetime, strip_html, add_days
+from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate, now_datetime, strip_html
 
 REQ = "Compliance Request"
 CLOSED = "Closed / Completed"
@@ -39,6 +39,8 @@ VIEWS = [
     ("dept_head", "Department Head", {"Department Head"}),
     ("project_head", "Project Head", {"Compliance Project Head"}),
     ("responsible", "My Work", {"Compliance User", "Compliance Checker"}),
+    # Rent roles see only the Rent & Lease view (Multistate company, is_rent records).
+    ("rent", "Rent & Lease", {"Rent Master", "Rent Checker"}),
 ]
 
 
@@ -85,9 +87,17 @@ class Ctx:
     def __init__(self, user):
         self.user = user
         self.today = getdate(nowdate())
-        rows = frappe.get_list(
-            REQ, fields=FIELDS, filters={"is_active": 1}, order_by="due_date asc", limit_page_length=100000
-        )
+        # Rent-role users have no read access to Compliance Request (rent runs
+        # through Payment Entry); their view reads rent data directly instead.
+        try:
+            rows = frappe.get_list(
+                REQ, fields=FIELDS, filters={"is_active": 1}, order_by="due_date asc", limit_page_length=100000
+            )
+        except frappe.PermissionError:
+            # frappe.throw already queued the popup message; drop it or the
+            # client shows "Permission Error" even though we recovered.
+            frappe.clear_last_message()
+            rows = []
         names = {r.compliance for r in rows if r.compliance}
         self.titles = {}
         self.compliance_days = {}
@@ -125,12 +135,16 @@ class Ctx:
     @property
     def alerts(self):
         if self._alerts is None:
-            self._alerts = frappe.get_list(
-                "Alert Log",
-                fields=["name", "compliance_request", "recipient", "alert_type", "sent_on",
-                        "acknowledged", "acknowledged_on", "escalated", "escalated_on"],
-                order_by="sent_on desc", limit_page_length=100000,
-            )
+            try:
+                self._alerts = frappe.get_list(
+                    "Alert Log",
+                    fields=["name", "compliance_request", "recipient", "alert_type", "sent_on",
+                            "acknowledged", "acknowledged_on", "escalated", "escalated_on"],
+                    order_by="sent_on desc", limit_page_length=100000,
+                )
+            except frappe.PermissionError:
+                frappe.clear_last_message()
+                self._alerts = []
         return self._alerts
 
     def title(self, name):
@@ -330,6 +344,7 @@ def _v_chairman_office(c):
     ]
     return [
         {"type": "kpis", "items": kpis},
+        _group(c, "Full group view (hospital-wise)", "company", "Hospital / Company"),
         _ageing_overdue(c),
         esc_table,
         _table("Overdue register", ITEM_COLS, c.item_rows(c.overdue(), 20), "No overdue items."),
@@ -508,6 +523,75 @@ def _v_project_head(c):
     ]
 
 
+def _v_rent(c):
+    """Rent & Lease only: rent masters and their rent Payment Entries.
+
+    Reads go through frappe.get_list (permission-scoped: rent roles are pinned
+    to the Multistate company in permissions.py) and are pinned to is_rent
+    records, so Doctor/Vehicle/Insurance/GST content can never appear here.
+    """
+    masters = frappe.get_list(
+        "Compliance",
+        filters={"is_rent": 1, "is_active": 1},
+        fields=["name", "compliance_name", "branch", "monthly_rent",
+                "next_increment_date", "lock_in_end_date"],
+        order_by="compliance_name asc", limit_page_length=100000,
+    )
+    titles = {m.name: m.compliance_name or m.name for m in masters}
+    pes = []
+    if titles:
+        pes = frappe.get_list(
+            "Payment Entry",
+            filters={"compliance": ["in", list(titles)], "rent_month": ["is", "set"]},
+            fields=["name", "compliance", "party", "rent_month", "rent_year",
+                    "rent_net_payable", "rent_invoice_status", "docstatus", "posting_date"],
+            order_by="posting_date desc", limit_page_length=100000,
+        )
+    drafts = [p for p in pes if p.docstatus == 0]
+    action = [p for p in drafts if p.rent_invoice_status in ("Invoice Pending", "Invoice Uploaded", "Invoice Rejected")]
+    increments = sorted(
+        [m for m in masters if m.next_increment_date and getdate(m.next_increment_date) >= c.today],
+        key=lambda m: getdate(m.next_increment_date),
+    )
+    lockins = sorted(
+        [m for m in masters if m.lock_in_end_date and c.today <= getdate(m.lock_in_end_date) <= add_days(c.today, 180)],
+        key=lambda m: getdate(m.lock_in_end_date),
+    )
+
+    def money(v):
+        return "{:,.2f}".format(flt(v))
+
+    kpis = [
+        _kpi("Rent agreements", len(masters), "blue"),
+        _kpi("Monthly rent total", money(sum(flt(m.monthly_rent) for m in masters)), "blue"),
+        _kpi("Draft payments", len(drafts), "amber" if drafts else "green"),
+        _kpi("Invoice pending", len([p for p in drafts if p.rent_invoice_status == "Invoice Pending"]), "amber"),
+        _kpi("Awaiting verification", len([p for p in drafts if p.rent_invoice_status == "Invoice Uploaded"]), "amber"),
+        _kpi("Submitted payments", len([p for p in pes if p.docstatus == 1]), "green"),
+    ]
+    return [
+        {"type": "kpis", "items": kpis},
+        _table("Upcoming rent increments", ["Agreement", "Branch", "Monthly Rent", "Next Increment"],
+               [[_link(titles[m.name], m.name, "Compliance"), m.branch or "-", money(m.monthly_rent),
+                 _fmt(m.next_increment_date)] for m in increments[:15]],
+               "No upcoming increments."),
+        _table("Lock-in ending soon", ["Agreement", "Branch", "Monthly Rent", "Lock-in End"],
+               [[_link(titles[m.name], m.name, "Compliance"), m.branch or "-", money(m.monthly_rent),
+                 _fmt(m.lock_in_end_date)] for m in lockins[:15]],
+               "No lock-in ending soon."),
+        _table("Invoice action needed", ["Payment Entry", "Agreement", "Party", "Invoice Status"],
+               [[_link(p.name, p.name, "Payment Entry"), titles.get(p.compliance, p.compliance),
+                 p.party or "-", p.rent_invoice_status or "-"] for p in action[:15]],
+               "No invoice action needed."),
+        _table("Recent rent payments", ["Payment Entry", "Agreement", "Party", "Month", "Net Payable",
+                                        "Invoice Status", "Status"],
+               [[_link(p.name, p.name, "Payment Entry"), titles.get(p.compliance, p.compliance), p.party or "-",
+                 "{0} {1}".format(p.rent_month or "", p.rent_year or "").strip(), money(p.rent_net_payable),
+                 p.rent_invoice_status or "-", "Draft" if p.docstatus == 0 else "Submitted"] for p in pes[:15]],
+               "No rent payments yet."),
+    ]
+
+
 def _v_master_admin(c):
     masters = frappe.get_all(
         "Compliance",
@@ -584,6 +668,7 @@ BUILDERS = {
     "dept_head": _v_dept_head,
     "project_head": _v_project_head,
     "responsible": _v_responsible,
+    "rent": _v_rent,
 }
 
 
