@@ -716,7 +716,9 @@ def build_finacle_legs(payment_entry_name):
 
 
 def _get_finacle_config():
-	fi_url = frappe.db.get_single_value("System Settings", "finacle_fi_url")
+	fi_url = frappe.db.get_single_value("Compliance Setting", "finacle_fi_url")
+	if not fi_url:
+		fi_url = frappe.db.get_single_value("System Settings", "finacle_fi_url")
 	return {
 		"url": (fi_url or "").strip() or FINACLE_FI_URL_DEFAULT,
 		"bank_id": "01",
