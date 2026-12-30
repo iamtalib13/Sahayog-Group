@@ -11,7 +11,7 @@
   "send_email_alert": 0,
   "states": [
    {
-    "allow_edit": "Rent Master",
+    "allow_edit": "Rent Maker",
     "avoid_status_override": 0,
     "doc_status": "0",
     "evaluate_as_expression": 0,
@@ -25,7 +25,7 @@
     "workflow_builder_id": null
    },
    {
-    "allow_edit": "Rent Master",
+    "allow_edit": "Rent Maker",
     "avoid_status_override": 0,
     "doc_status": "0",
     "evaluate_as_expression": 0,
@@ -39,7 +39,7 @@
     "workflow_builder_id": null
    },
    {
-    "allow_edit": "Rent Master",
+    "allow_edit": "Rent Maker",
     "avoid_status_override": 0,
     "doc_status": "0",
     "evaluate_as_expression": 0,

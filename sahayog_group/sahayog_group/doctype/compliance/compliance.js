@@ -576,7 +576,7 @@ function setup_rent_payment_buttons(frm) {
 		"Compliance Checker",
 		"Compliance Executive",
 		"Compliance User",
-		"Rent Master",
+		"Rent Maker",
 	].some((r) => frappe.user_roles.includes(r));
 	if (!can_generate) return;
 
@@ -586,33 +586,31 @@ function setup_rent_payment_buttons(frm) {
 	];
 	const period_fields = [
 		{
-			fieldname: "rent_month",
-			fieldtype: "Select",
-			label: __("Rent Month"),
-			options: month_options,
-			default: month_options[new Date().getMonth()],
-			reqd: 1,
-		},
-		{
-			fieldname: "rent_year",
-			fieldtype: "Int",
-			label: __("Rent Year"),
-			default: new Date().getFullYear(),
+			fieldname: "rent_date",
+			fieldtype: "Date",
+			label: __("Rent Date"),
+			description: __("Pick any date in the month for which entries are needed."),
+			default: frappe.datetime.get_today(),
 			reqd: 1,
 		},
 	];
+	const period_from_date = (value) => {
+		const [year, month] = value.split("-").map(Number);
+		return { month: month_options[month - 1], year };
+	};
 
 	frm.add_custom_button(__("Create Payment Entries"), () => {
 		frappe.prompt(period_fields, (v) => {
 			frappe.call({
 				method: "sahayog_group.sahayog_group.rent_payment.generate_rent_payment_entries",
-				args: { compliance_name: frm.doc.name, month: v.rent_month, year: v.rent_year },
+				args: { compliance_name: frm.doc.name, date: v.rent_date },
 				freeze: true,
 				callback: (r) => {
 					const msg = r.message || {};
 					const created = msg.created || [];
 					const skipped = msg.skipped || [];
-					const period = `${v.rent_month} ${v.rent_year}`;
+					const picked = period_from_date(v.rent_date);
+					const period = `${picked.month} ${picked.year}`;
 					const bullet_list = (names) =>
 						names
 							.map((n) => `• ${frappe.utils.get_form_link("Payment Entry", n, true, frappe.utils.escape_html(n))}`)
@@ -660,7 +658,7 @@ function setup_rent_payment_buttons(frm) {
 		frappe.prompt(period_fields, (v) => {
 			frappe.call({
 				method: "sahayog_group.sahayog_group.rent_payment.get_neft_export_rows",
-				args: { compliance_name: frm.doc.name, month: v.rent_month, year: v.rent_year },
+				args: { compliance_name: frm.doc.name, date: v.rent_date },
 				freeze: true,
 				callback: (r) => {
 					const rows = r.message || [];
@@ -675,7 +673,8 @@ function setup_rent_payment_buttons(frm) {
 					const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
 					const link = document.createElement("a");
 					link.href = URL.createObjectURL(blob);
-					link.download = `${frm.doc.name}-${v.rent_month}-${v.rent_year}-neft.csv`;
+					const picked = period_from_date(v.rent_date);
+					link.download = `${frm.doc.name}-${picked.month}-${picked.year}-neft.csv`;
 					link.click();
 					URL.revokeObjectURL(link.href);
 				},

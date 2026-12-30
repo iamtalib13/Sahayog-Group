@@ -33,6 +33,15 @@ def _ensure_role(allowed_roles):
 		frappe.throw(_("You are not authorized to perform this action."), frappe.PermissionError)
 
 
+def _resolve_month_year(date=None, month=None, year=None):
+	"""The dialog sends one date; month/year stay as fallback for older callers."""
+	if date:
+		picked = getdate(date)
+		return month_name[picked.month], picked.year
+	today = getdate()
+	return month or month_name[today.month], int(year or today.year)
+
+
 def _effective_monthly_rent(comp, period_date):
 	"""Revised rent effective on period_date from the increment schedule (BRD Sec 9)."""
 	period_date = getdate(period_date)
@@ -178,12 +187,10 @@ def _generate_for_compliance(compliance_name, month, year):
 
 
 @frappe.whitelist()
-def generate_rent_payment_entries(compliance_name, month=None, year=None):
+def generate_rent_payment_entries(compliance_name, month=None, year=None, date=None):
 	"""Create draft Payment Entries for one Rent Compliance + month (manual button)."""
-	_ensure_role(GENERATOR_ROLES | {"Rent Master"})
-	today = getdate()
-	month = month or month_name[today.month]
-	year = int(year or today.year)
+	_ensure_role(GENERATOR_ROLES | {"Rent Maker"})
+	month, year = _resolve_month_year(date, month, year)
 	return _generate_for_compliance(compliance_name, month, year)
 
 
@@ -256,7 +263,7 @@ def validate_rent_payment_on_submit(doc, method=None):
 @frappe.whitelist()
 def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invoice_amount, invoice_file):
 	"""Upload / resubmit the landlord invoice on a draft rent Payment Entry."""
-	_ensure_role(ADMIN_PORTAL_ROLES | {"Rent Master"})
+	_ensure_role(ADMIN_PORTAL_ROLES | {"Rent Maker"})
 	if not invoice_file:
 		frappe.throw(_("Invoice Attachment is required."))
 
@@ -297,12 +304,10 @@ def upload_or_resubmit_invoice(payment_entry, invoice_number, invoice_date, invo
 
 
 @frappe.whitelist()
-def get_neft_export_rows(compliance_name, month=None, year=None):
+def get_neft_export_rows(compliance_name, month=None, year=None, date=None):
 	"""NEFT export rows from rent Payment Entries (External Bank - NEFT landlords)."""
-	_ensure_role(REVIEWER_ROLES | ADMIN_PORTAL_ROLES | {"Rent Master"})
-	today = getdate()
-	month = month or month_name[today.month]
-	year = int(year or today.year)
+	_ensure_role(REVIEWER_ROLES | ADMIN_PORTAL_ROLES | {"Rent Maker"})
+	month, year = _resolve_month_year(date, month, year)
 
 	payment_entries = frappe.get_all(
 		"Payment Entry",

@@ -40,7 +40,7 @@ VIEWS = [
     ("project_head", "Project Head", {"Compliance Project Head"}),
     ("responsible", "My Work", {"Compliance User", "Compliance Checker"}),
     # Rent roles see only the Rent & Lease view (Multistate company, is_rent records).
-    ("rent", "Rent & Lease", {"Rent Master", "Rent Checker"}),
+    ("rent", "Rent & Lease", {"Rent Maker", "Rent Checker"}),
 ]
 
 
@@ -524,7 +524,7 @@ def _v_project_head(c):
 
 
 def _v_rent(c):
-    """Rent & Lease only: rent masters and their rent Payment Entries.
+    """Rent & Lease only: rent makers and their rent Payment Entries.
 
     Reads go through frappe.get_list (permission-scoped: rent roles are pinned
     to the Multistate company in permissions.py) and are pinned to is_rent

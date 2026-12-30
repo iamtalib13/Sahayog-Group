@@ -15,7 +15,7 @@ ROLES = [
     "Compliance Checker",           # Evidence Reviewer / Approver
     "Compliance Auditor",            # Auditor / Read-only Reviewer
     "Compliance Project Head",       # Project Head
-    "Rent Master",                   # Rent & Lease maker (Multistate company only, see permissions.py)
+    "Rent Maker",                   # Rent & Lease maker (Multistate company only, see permissions.py)
     "Rent Checker",                  # Rent & Lease checker (Multistate company only, see permissions.py)
 ]
 
@@ -253,7 +253,7 @@ RENT_USER_HIDDEN_SIDEBAR_ITEMS = [
 
 
 def setup_rent_user_sidebar():
-	"""Hide Department sidebar item for Rent Master and Rent Checker."""
+	"""Hide Department sidebar item for Rent Maker and Rent Checker."""
 	module = frappe.db.get_value("Sidebar", "Compliance MS", "module") or "Sahayog Group"
 	if not frappe.db.exists("Module Def", module):
 		return
@@ -266,7 +266,7 @@ def setup_rent_user_sidebar():
 		return not row.get("added") and row.get("link_type") == "DocType" and row.get("link_to") in targets and row.get("hidden")
 
 	users = set()
-	for role in ("Rent Master", "Rent Checker"):
+	for role in ("Rent Maker", "Rent Checker"):
 		for user in frappe.get_all("Has Role", filters={"role": role, "parenttype": "User"}, pluck="parent"):
 			if user in ("Administrator", "Guest") or not frappe.db.get_value("User", user, "enabled"):
 				continue

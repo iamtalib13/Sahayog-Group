@@ -1,12 +1,12 @@
 import frappe
 
-RENT_ROLES = ("Rent Master", "Rent Checker")
+RENT_ROLES = ("Rent Maker", "Rent Checker")
 
 
 def execute():
 	"""Disable manual Payment Entry creation for rent roles.
 
-	Rent Master/Rent Checker must not use the list-view "Add Payment
+	Rent Maker/Rent Checker must not use the list-view "Add Payment
 	Entry" (New) button; rent entries are created only via the
 	Compliance "Create Payment Entries" generation flow, which inserts
 	with ignore_permissions=True and is unaffected by this change.

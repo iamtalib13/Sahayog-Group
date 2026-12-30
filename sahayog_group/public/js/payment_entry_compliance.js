@@ -179,7 +179,7 @@ function _setup_rent_invoice_actions(frm) {
 		frappe.user_roles.includes("Compliance Master") ||
 		frappe.user_roles.includes("Compliance Checker") ||
 		frappe.user_roles.includes("Rent Checker");
-	const can_upload = frm.doc.docstatus === 0 && frappe.user_roles.includes("Rent Master");
+	const can_upload = frm.doc.docstatus === 0 && frappe.user_roles.includes("Rent Maker");
 
 	const guard = () => {
 		if (frm.is_dirty()) {

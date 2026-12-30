@@ -233,13 +233,13 @@ class IntegrationTestCompliance(IntegrationTestCase):
 		doc.validate_type_details()
 
 	def test_rent_role_conditions_restrict_to_multistate(self):
-		with mock.patch.object(permissions_module.frappe, "get_roles", return_value=["Rent Master"]):
+		with mock.patch.object(permissions_module.frappe, "get_roles", return_value=["Rent Maker"]):
 			cond = permissions_module.compliance_conditions("rent@example.com")
 		self.assertIn(permissions_module.MULTISTATE_COMPANY, cond)
 
 	def test_rent_role_with_group_role_unrestricted(self):
 		with mock.patch.object(
-			permissions_module.frappe, "get_roles", return_value=["Rent Master", "Compliance Master"]
+			permissions_module.frappe, "get_roles", return_value=["Rent Maker", "Compliance Master"]
 		):
 			self.assertEqual(permissions_module.compliance_conditions("rent@example.com"), "")
 
@@ -317,9 +317,9 @@ class IntegrationTestCompliance(IntegrationTestCase):
 		self.assertIn("Company A", cond)
 		self.assertNotIn("recipient", cond)
 
-	def test_alert_log_rent_master_sees_multistate_logs(self):
+	def test_alert_log_rent_maker_sees_multistate_logs(self):
 		with (
-			mock.patch.object(permissions_module.frappe, "get_roles", return_value=["Rent Master"]),
+			mock.patch.object(permissions_module.frappe, "get_roles", return_value=["Rent Maker"]),
 			mock.patch.object(permissions_module, "_employee_companies", return_value=[]),
 		):
 			cond = permissions_module.alert_log_conditions("rent@example.com")

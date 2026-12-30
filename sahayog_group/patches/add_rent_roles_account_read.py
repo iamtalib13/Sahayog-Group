@@ -1,12 +1,12 @@
 import frappe
 
-RENT_ROLES = ("Rent Master", "Rent Checker")
+RENT_ROLES = ("Rent Maker", "Rent Checker")
 
 
 def execute():
 	"""Rent roles need Account read to fetch account values on Payment Entry.
 
-	Rent Master only had `select` on Account (dropdown picking), so
+	Rent Maker only had `select` on Account (dropdown picking), so
 	frappe.client.get_value on the PE form threw "Cannot Fetch Values".
 	Rent Checker (invoice review + General Ledger) needs it too.
 	"""

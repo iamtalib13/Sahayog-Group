@@ -53,3 +53,4 @@ sahayog_group.patches.add_rent_checker_access
 sahayog_group.patches.add_rent_roles_account_read
 sahayog_group.patches.disable_rent_roles_payment_entry_create
 sahayog_group.patches.add_rent_checker_payment_entry_write
+sahayog_group.patches.rename_rent_master_role

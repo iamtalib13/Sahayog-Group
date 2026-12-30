@@ -7,7 +7,7 @@ def execute():
 		return
 	from frappe.permissions import add_permission, update_permission_property
 
-	for role in ("Rent Checker", "Rent Master"):
+	for role in ("Rent Checker", "Rent Maker"):
 		if not frappe.db.exists("Custom DocPerm", {"parent": "Payment Entry", "role": role}):
 			add_permission("Payment Entry", role, 0)
 		submit = 1 if role == "Rent Checker" else 0

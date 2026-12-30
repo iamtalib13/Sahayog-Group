@@ -15,7 +15,7 @@ OWN_FIELDS = {
 }
 # Rent roles are company-scoped, not person-scoped: their users see every
 # Compliance of the Multistate company and nothing else (group roles win).
-RENT_ROLES = {"Rent Master", "Rent Checker"}
+RENT_ROLES = {"Rent Maker", "Rent Checker"}
 MULTISTATE_COMPANY = "Sahayog Multistate Credit Co-op Society Pvt Ltd."
 HOSPITAL_COMPANY = "Sahayog Super Multispecialty Hospital"
 # Seeded standard categories are owned by Administrator (no Employee
@@ -137,7 +137,7 @@ def category_conditions(user=None):
     # A category belongs to its creator's company: visible only when the
     # creator (owner) is an employee of an allowed company. So a Hospital
     # Compliance Master creating a category never leaks it to Multistate
-    # rent users, and a Rent Master creating one stays inside Multistate.
+    # rent users, and a Rent Maker creating one stays inside Multistate.
     creator_cond = (
         "`tabCompliance Category`.owner in (select user_id from `tabEmployee` "
         "where company in ({0}) and user_id is not null)".format(companies)
@@ -250,7 +250,7 @@ def project_conditions(user=None):
 def alert_log_conditions(user=None):
     user = user or frappe.session.user
     roles = set(frappe.get_roles(user))
-    if roles & {"Rent Master", "Rent Checker"} and not (roles & (GROUP_ROLES - {"Rent Master", "Rent Checker"})):
+    if roles & {"Rent Maker", "Rent Checker"} and not (roles & (GROUP_ROLES - {"Rent Maker", "Rent Checker"})):
         return "1 = 0"
     allowed = _linked_log_companies(user)
     company_cond = _alert_company_condition(allowed) if allowed is not None else ""
@@ -270,7 +270,7 @@ def alert_log_has_permission(doc, ptype=None, user=None, debug=False):
     """Document-level twin of alert_log_conditions."""
     user = user or frappe.session.user
     roles = set(frappe.get_roles(user))
-    if roles & {"Rent Master", "Rent Checker"} and not (roles & (GROUP_ROLES - {"Rent Master", "Rent Checker"})):
+    if roles & {"Rent Maker", "Rent Checker"} and not (roles & (GROUP_ROLES - {"Rent Maker", "Rent Checker"})):
         return False
     if ptype == "create" or doc.is_new():
         return True
