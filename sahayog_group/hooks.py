@@ -13,7 +13,7 @@ add_to_apps_screen = [
 		"name": "sahayog_group",
 		"logo": "/assets/sahayog_group/icons/organization.svg",
 		"title": "Compliance",
-		"route": "/desk/compliance-management",
+		"route": "/desk/compliance-ms/compliance",
 	}
 ]
 
@@ -23,6 +23,7 @@ add_to_apps_screen = [
 # include js, css files in header of desk.html
 # app_include_css = "/assets/sahayog_group/css/sahayog_group.css"
 app_include_js = ["/assets/sahayog_group/js/field_validation.js?v=2"]
+# app_include_css = "/assets/sahayog_group/css/sidebar_theme.css?v=5"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/sahayog_group/css/sahayog_group.css"

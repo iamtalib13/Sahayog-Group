@@ -98,9 +98,9 @@ def setup_compliance_user_home():
                 "Role", "Compliance User", "home_page", "/desk/compliance-request", update_modified=False
             )
     if frappe.db.exists("Desktop Icon", "Compliance"):
-        if frappe.db.get_value("Desktop Icon", "Compliance", "link") != "/desk/compliance-management":
+        if frappe.db.get_value("Desktop Icon", "Compliance", "link") != "/desk/compliance-ms/compliance":
             frappe.db.set_value(
-                "Desktop Icon", "Compliance", "link", "/desk/compliance-management", update_modified=False
+                "Desktop Icon", "Compliance", "link", "/desk/compliance-ms/compliance", update_modified=False
             )
     users = frappe.get_all(
         "Has Role", filters={"role": "Compliance User", "parenttype": "User"}, pluck="parent"
